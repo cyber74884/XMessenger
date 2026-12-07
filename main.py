@@ -1,0 +1,202 @@
+#!/usr/bin/env python3
+# X Messenger MVP server — standard library only (Termux/Android friendly)
+import os, json, sqlite3, base64, hashlib, hmac, secrets, time
+from datetime import datetime, timezone
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import urlparse, parse_qs, unquote
+
+DB = os.getenv("XM_DB", "xmessenger.db")
+SECRET = os.getenv("XM_SECRET", "CHANGE_THIS_DEVELOPMENT_SECRET_BEFORE_PUBLIC_DEPLOYMENT")
+TOKEN_SECONDS = 72 * 3600
+
+def connect():
+    c = sqlite3.connect(DB)
+    c.row_factory = sqlite3.Row
+    return c
+
+def init_db():
+    with connect() as c:
+        c.execute("""CREATE TABLE IF NOT EXISTS users (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            username TEXT UNIQUE NOT NULL,
+            password_hash TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        c.execute("""CREATE TABLE IF NOT EXISTS messages (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            sender_id INTEGER NOT NULL,
+            recipient_id INTEGER NOT NULL,
+            body TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        c.execute("CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, recipient_id, id)")
+init_db()
+
+def b64e(b):
+    return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
+
+def b64d(s):
+    return base64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+
+def hash_password(password):
+    salt = secrets.token_bytes(16)
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 310000)
+    return b64e(salt) + "$" + b64e(dk)
+
+def verify_password(password, stored):
+    try:
+        a, b = stored.split("$", 1)
+        return hmac.compare_digest(hashlib.pbkdf2_hmac("sha256", password.encode(), b64d(a), 310000), b64d(b))
+    except Exception:
+        return False
+
+def make_token(uid):
+    payload = b64e(json.dumps({"sub": int(uid), "exp": int(time.time()) + TOKEN_SECONDS}, separators=(",", ":")).encode())
+    sig = b64e(hmac.new(SECRET.encode(), payload.encode(), hashlib.sha256).digest())
+    return payload + "." + sig
+
+def read_token(token):
+    try:
+        payload, sig = token.split(".", 1)
+        expected = hmac.new(SECRET.encode(), payload.encode(), hashlib.sha256).digest()
+        if not hmac.compare_digest(expected, b64d(sig)):
+            return None
+        data = json.loads(b64d(payload))
+        if data["exp"] < int(time.time()):
+            return None
+        return int(data["sub"])
+    except Exception:
+        return None
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, fmt, *args):
+        print("%s - %s" % (self.address_string(), fmt % args))
+
+    def send_json(self, code, data):
+        raw = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Headers", "Authorization, Content-Type")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def do_OPTIONS(self):
+        self.send_json(200, {"ok": True})
+
+    def body_json(self):
+        n = int(self.headers.get("Content-Length", "0"))
+        if n > 10000:
+            raise ValueError("Слишком большой запрос")
+        raw = self.rfile.read(n) if n else b"{}"
+        return json.loads(raw.decode("utf-8"))
+
+    def auth_user(self):
+        auth = self.headers.get("Authorization", "")
+        if not auth.startswith("Bearer "):
+            return None
+        uid = read_token(auth[7:])
+        if uid is None:
+            return None
+        with connect() as c:
+            row = c.execute("SELECT id, username FROM users WHERE id=?", (uid,)).fetchone()
+        return dict(row) if row else None
+
+    def do_GET(self):
+        u = urlparse(self.path)
+        path = u.path
+        qs = parse_qs(u.query)
+        if path == "/":
+            return self.send_json(200, {"app":"X Messenger", "status":"online", "version":"0.2.0"})
+        user = self.auth_user()
+        if not user:
+            return self.send_json(401, {"detail":"Требуется вход"})
+        if path == "/me":
+            return self.send_json(200, user)
+        if path == "/users":
+            q = qs.get("q", [""])[0].strip().lower()
+            with connect() as c:
+                rows = c.execute("SELECT id, username FROM users WHERE username LIKE ? AND id != ? ORDER BY username LIMIT 50", (f"%{q}%", user["id"])).fetchall()
+            return self.send_json(200, [dict(x) for x in rows])
+        if path == "/chats":
+            with connect() as c:
+                rows = c.execute("""
+                    SELECT u.id, u.username,
+                    (SELECT body FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.id DESC LIMIT 1) AS last_message,
+                    (SELECT created_at FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id) ORDER BY m.id DESC LIMIT 1) AS last_time
+                    FROM users u WHERE u.id != ? AND EXISTS (
+                    SELECT 1 FROM messages m WHERE (m.sender_id=u.id AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=u.id))
+                    ORDER BY last_time DESC
+                """, (user["id"],user["id"],user["id"],user["id"],user["id"],user["id"],user["id"])).fetchall()
+            return self.send_json(200, [dict(x) for x in rows])
+        if path.startswith("/messages/"):
+            name = unquote(path[len("/messages/"):]).strip().lower()
+            after = int(qs.get("after", ["0"])[0])
+            with connect() as c:
+                other = c.execute("SELECT id FROM users WHERE username=?", (name,)).fetchone()
+                if not other:
+                    return self.send_json(404, {"detail":"Пользователь не найден"})
+                rows = c.execute("""
+                    SELECT m.id, s.username AS sender, r.username AS recipient, m.body, m.created_at
+                    FROM messages m JOIN users s ON s.id=m.sender_id JOIN users r ON r.id=m.recipient_id
+                    WHERE ((m.sender_id=? AND m.recipient_id=?) OR (m.sender_id=? AND m.recipient_id=?)) AND m.id>?
+                    ORDER BY m.id ASC LIMIT 300
+                """, (user["id"],other["id"],other["id"],user["id"],after)).fetchall()
+            return self.send_json(200, [dict(x) for x in rows])
+        return self.send_json(404, {"detail":"Маршрут не найден"})
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        try:
+            data = self.body_json()
+        except Exception:
+            return self.send_json(400, {"detail":"Некорректный JSON"})
+        if path in ("/register", "/login"):
+            username = str(data.get("username", "")).strip().lower()
+            password = str(data.get("password", ""))
+            if len(username) < 3 or len(username) > 24 or not all(ch.isalnum() or ch == "_" for ch in username):
+                return self.send_json(400, {"detail":"Имя: 3–24 символа, латинские буквы, цифры или _"})
+            if len(password) < 6 or len(password) > 72:
+                return self.send_json(400, {"detail":"Пароль должен содержать от 6 до 72 символов"})
+            with connect() as c:
+                if path == "/register":
+                    try:
+                        cur = c.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)",
+                            (username, hash_password(password), datetime.now(timezone.utc).isoformat()))
+                        uid = cur.lastrowid
+                    except sqlite3.IntegrityError:
+                        return self.send_json(409, {"detail":"Это имя пользователя уже занято"})
+                else:
+                    row = c.execute("SELECT id,password_hash FROM users WHERE username=?", (username,)).fetchone()
+                    if not row or not verify_password(password, row["password_hash"]):
+                        return self.send_json(401, {"detail":"Неверное имя пользователя или пароль"})
+                    uid = row["id"]
+            return self.send_json(200, {"token":make_token(uid), "user":{"id":uid,"username":username}})
+        user = self.auth_user()
+        if not user:
+            return self.send_json(401, {"detail":"Требуется вход"})
+        if path == "/messages":
+            recipient_name = str(data.get("to_username", "")).strip().lower()
+            body = str(data.get("body", "")).strip()
+            if not body or len(body) > 4000:
+                return self.send_json(400, {"detail":"Сообщение должно содержать 1–4000 символов"})
+            with connect() as c:
+                recipient = c.execute("SELECT id FROM users WHERE username=?", (recipient_name,)).fetchone()
+                if not recipient:
+                    return self.send_json(404, {"detail":"Получатель не найден"})
+                if recipient["id"] == user["id"]:
+                    return self.send_json(400, {"detail":"Нельзя отправить сообщение самому себе"})
+                cur = c.execute("INSERT INTO messages(sender_id,recipient_id,body,created_at) VALUES(?,?,?,?)",
+                    (user["id"], recipient["id"], body, datetime.now(timezone.utc).isoformat()))
+            return self.send_json(200, {"id":cur.lastrowid,"ok":True})
+        return self.send_json(404, {"detail":"Маршрут не найден"})
+
+if __name__ == "__main__":
+    host, port = "0.0.0.0", 8000
+    print("X Messenger server 0.2.0")
+    print(f"Открой на этом телефоне: http://127.0.0.1:{port}")
+    print(f"API документации нет; проверка: http://127.0.0.1:{port}/")
+    print("Остановить сервер: Ctrl+C")
+    ThreadingHTTPServer((host, port), Handler).serve_forever()
