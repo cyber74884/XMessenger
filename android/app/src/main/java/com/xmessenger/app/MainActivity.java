@@ -62,6 +62,7 @@ public class MainActivity extends Activity {
     private EditText edit(String hint) {
         EditText e = new EditText(this);
         e.setSingleLine(true); e.setTextColor(TEXT); e.setHintTextColor(MUTED);
+        e.setMinWidth(0); e.setMinimumWidth(0); e.setGravity(Gravity.CENTER_VERTICAL); e.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 60));
         e.setHint(hint); e.setPadding(16, 10, 16, 10);
         e.setBackground(shape(PANEL, 18));
         return e;
@@ -147,6 +148,7 @@ public class MainActivity extends Activity {
 
     private void showLogin() {
         base("Вход в XMessenger");
+        root.setGravity(Gravity.CENTER_VERTICAL);
 
         EditText username = edit("Имя пользователя");
         EditText password = edit("Пароль");
