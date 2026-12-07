@@ -1,0 +1,351 @@
+package com.xmessenger.app;
+
+import android.app.Activity;
+import android.os.Bundle;
+import android.os.Handler;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.*;
+import org.json.*;
+import java.io.*;
+import java.net.*;
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    // Эмулятор: 10.0.2.2. На телефоне с Termux: 127.0.0.1.
+    private static final String SERVER = "http://127.0.0.1:8000";
+    private final int BG = Color.rgb(12, 17, 29);
+    private final int PANEL = Color.rgb(23, 31, 48);
+    private final int ACCENT = Color.rgb(91, 110, 245);
+    private final int TEXT = Color.rgb(238, 242, 255);
+    private final int MUTED = Color.rgb(151, 163, 186);
+
+    private String token = "";
+    private String myName = "";
+    private String chatUser = "";
+    private int lastMessageId = 0;
+    private LinearLayout root, content, messageList;
+    private EditText messageInput;
+    private Handler handler = new Handler();
+    private Runnable poller;
+
+    @Override public void onCreate(Bundle b) {
+        super.onCreate(b);
+        showAuth();
+    }
+
+    private GradientDrawable shape(int color, int radius) {
+        GradientDrawable d = new GradientDrawable();
+        d.setColor(color); d.setCornerRadius(radius);
+        return d;
+    }
+
+    private TextView label(String s, int size, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(s); t.setTextSize(size); t.setTextColor(color);
+        if (bold) t.setTypeface(null, Typeface.BOLD);
+        return t;
+    }
+
+    private LinearLayout column() {
+        LinearLayout l = new LinearLayout(this);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(22, 18, 22, 18);
+        l.setBackgroundColor(BG);
+        return l;
+    }
+
+    private EditText edit(String hint) {
+        EditText e = new EditText(this);
+        e.setSingleLine(true); e.setTextColor(TEXT); e.setHintTextColor(MUTED);
+        e.setHint(hint); e.setPadding(16, 10, 16, 10);
+        e.setBackground(shape(PANEL, 18));
+        return e;
+    }
+
+    private Button button(String title) {
+        Button b = new Button(this);
+        b.setText(title); b.setTextColor(Color.WHITE);
+        b.setAllCaps(false); b.setBackground(shape(ACCENT, 18));
+        return b;
+    }
+
+    private void base(String title) {
+        root = column();
+        setContentView(root);
+        TextView heading = label(title, 27, TEXT, true);
+        heading.setPadding(0, 12, 0, 20);
+        root.addView(heading);
+    }
+
+    private void showAuth() {
+        base("X Messenger");
+        root.addView(label("Твои сообщения. Твоё пространство.", 14, MUTED, false));
+        Space gap = new Space(this); root.addView(gap, new LinearLayout.LayoutParams(1, 34));
+        EditText username = edit("Имя пользователя");
+        EditText password = edit("Пароль (минимум 6 символов)");
+        password.setInputType(129);
+        root.addView(username, params( -1, 54, 0, 12));
+        root.addView(password, params(-1, 54, 0, 12));
+        Button login = button("Войти");
+        Button register = button("Создать аккаунт");
+        root.addView(login, params(-1, 54, 0, 12));
+        root.addView(register, params(-1, 54, 0, 12));
+        TextView status = label("Сначала запусти сервер X Messenger в Termux.", 13, MUTED, false);
+        status.setPadding(0, 18, 0, 0); root.addView(status);
+        login.setOnClickListener(v -> authCall("/login", username.getText().toString(),
+                password.getText().toString(), status));
+        register.setOnClickListener(v -> authCall("/register", username.getText().toString(),
+                password.getText().toString(), status));
+    }
+
+    private LinearLayout.LayoutParams params(int w, int h, int left, int bottom) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, h);
+        p.leftMargin = left; p.bottomMargin = bottom; return p;
+    }
+
+    private void authCall(String path, String user, String pass, TextView status) {
+        status.setText("Подключение...");
+        new Thread(() -> {
+            try {
+                JSONObject data = new JSONObject();
+                data.put("username", user.trim()); data.put("password", pass);
+                JSONObject result = request("POST", path, data, false);
+                token = result.getString("token");
+                myName = result.getJSONObject("user").getString("username");
+                runOnUiThread(this::showChats);
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("Ошибка: " + e.getMessage()));
+            }
+        }).start();
+    }
+
+    private JSONObject request(String method, String path, JSONObject body, boolean auth) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(SERVER + path).openConnection();
+        c.setRequestMethod(method); c.setConnectTimeout(7000); c.setReadTimeout(7000);
+        if (auth) c.setRequestProperty("Authorization", "Bearer " + token);
+        if (body != null) {
+            c.setDoOutput(true); c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+            try (OutputStream os = c.getOutputStream()) {
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        int code = c.getResponseCode();
+        InputStream is = code >= 400 ? c.getErrorStream() : c.getInputStream();
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[2048]; int n;
+        while ((n = is.read(buf)) > 0) out.write(buf, 0, n);
+        String response = out.toString("UTF-8");
+        c.disconnect();
+        if (code >= 400) {
+            try { throw new Exception(new JSONObject(response).optString("detail", "HTTP " + code)); }
+            catch (JSONException ignored) { throw new Exception("HTTP " + code); }
+        }
+        return response.startsWith("[") ? new JSONObject().put("items", new JSONArray(response)) : new JSONObject(response);
+    }
+
+    private void showChats() {
+        stopPolling();
+        base("X Messenger");
+        TextView who = label("Вы вошли как @" + myName, 14, MUTED, false);
+        root.addView(who);
+        Button find = button("＋  Написать пользователю");
+        root.addView(find, params(-1, 54, 0, 18));
+        find.setOnClickListener(v -> showSearch());
+        root.addView(label("Последние диалоги", 18, TEXT, true));
+        content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
+        loadChats();
+        Button logout = button("Выйти");
+        root.addView(logout, params(-1, 48, 0, 4));
+        logout.setOnClickListener(v -> { token = ""; myName = ""; showAuth(); });
+    }
+
+    private void loadChats() {
+        new Thread(() -> {
+            try {
+                JSONArray arr = request("GET", "/chats", null, true).getJSONArray("items");
+                runOnUiThread(() -> {
+                    content.removeAllViews();
+                    if (arr.length() == 0) {
+                        content.addView(label("Пока нет чатов. Нажми «Написать пользователю».", 14, MUTED, false));
+                    }
+                    for (int i=0; i<arr.length(); i++) {
+                        JSONObject o = arr.optJSONObject(i);
+                        String name = o.optString("username");
+                        String last = o.optString("last_message", "Начни общение");
+                        TextView row = label("●   @" + name + "\n      " + last, 16, TEXT, false);
+                        row.setPadding(14, 16, 14, 16); row.setBackground(shape(PANEL, 16));
+                        content.addView(row, params(-1, -2, 0, 9));
+                        row.setOnClickListener(v -> openChat(name));
+                    }
+                });
+            } catch (Exception e) { runOnUiThread(() -> toast("Не удалось загрузить чаты: " + e.getMessage())); }
+        }).start();
+    }
+
+    private void showSearch() {
+        base("Найти пользователя");
+        EditText query = edit("Имя пользователя или часть имени");
+        root.addView(query, params(-1, 54, 0, 12));
+        Button search = button("Поиск");
+        root.addView(search, params(-1, 52, 0, 12));
+        LinearLayout results = new LinearLayout(this); results.setOrientation(LinearLayout.VERTICAL);
+        root.addView(results);
+        search.setOnClickListener(v -> new Thread(() -> {
+            try {
+                String q = URLEncoder.encode(query.getText().toString(), "UTF-8");
+                JSONArray arr = request("GET", "/users?q=" + q, null, true).getJSONArray("items");
+                runOnUiThread(() -> {
+                    results.removeAllViews();
+                    for (int i=0; i<arr.length(); i++) {
+                        String name = arr.optJSONObject(i).optString("username");
+                        Button b = button("@" + name + "   Открыть чат");
+                        results.addView(b, params(-1, 52, 0, 8));
+                        b.setOnClickListener(x -> openChat(name));
+                    }
+                    if (arr.length()==0) results.addView(label("Никого не найдено.", 14, MUTED, false));
+                });
+            } catch (Exception e) { runOnUiThread(() -> toast(e.getMessage())); }
+        }).start());
+        Button back = button("Назад"); root.addView(back, params(-1, 48, 0, 12));
+        back.setOnClickListener(v -> showChats());
+    }
+
+nano +219 android/app/src/main/java/com/xmessenger/app/MainActivity.java    }0
+
+
+    private void openChat(String username) {
+        stopPolling();
+        chatUser = username;
+        lastMessageId = 0;
+
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(11, 20, 26));
+        setContentView(root);
+
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(Gravity.CENTER_VERTICAL);
+        header.setPadding(12, 12, 12, 12);
+        header.setBackgroundColor(Color.rgb(32, 44, 51));
+
+        TextView back = label("‹", 34, Color.WHITE, false);
+        header.addView(back, params(35, 48, 0, 0));
+        back.setOnClickListener(v -> showChats());
+
+        TextView avatar = label("●", 27, Color.rgb(0, 168, 132), true);
+        header.addView(avatar, params(42, 48, 5, 0));
+
+        LinearLayout nameBox = new LinearLayout(this);
+        nameBox.setOrientation(LinearLayout.VERTICAL);
+        nameBox.addView(label(username, 17, Color.WHITE, true));
+        nameBox.addView(label("в сети", 12,
+                Color.rgb(180, 200, 195), false));
+        header.addView(nameBox,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+        header.addView(label("☎", 23, Color.WHITE, false),
+                params(40, 48, 5, 0));
+        header.addView(label("⋮", 26, Color.WHITE, false),
+                params(30, 48, 5, 0));
+        root.addView(header);
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setFillViewport(true);
+
+        messageList = new LinearLayout(this);
+        messageList.setOrientation(LinearLayout.VERTICAL);
+        messageList.setPadding(10, 12, 10, 12);
+        scroll.addView(messageList);
+
+        root.addView(scroll,
+                new LinearLayout.LayoutParams(-1, 0, 1));
+
+        LinearLayout sendRow = new LinearLayout(this);
+        sendRow.setGravity(Gravity.CENTER_VERTICAL);
+        sendRow.setPadding(8, 5, 8, 5);
+
+        messageInput = edit("Сообщение");
+        messageInput.setSingleLine(false);
+        messageInput.setMaxLines(4);
+        messageInput.setBackground(shape(
+                Color.rgb(32, 44, 51), 40));
+
+        sendRow.addView(messageInput,
+                new LinearLayout.LayoutParams(0, -2, 1));
+
+        Button send = button("➤");
+        send.setBackground(shape(
+                Color.rgb(0, 168, 132), 50));
+        sendRow.addView(send, params(52, 52, 7, 0));
+        root.addView(sendRow);
+
+        send.setOnClickListener(v -> sendMessage());
+
+        poller = new Runnable() {
+            @Override
+            public void run() {
+                fetchMessages();
+                handler.postDelayed(this, 1800);
+            }
+        };
+        handler.post(poller);
+    }
+    private void fetchMessages() {
+        final String target = chatUser;
+        new Thread(() -> {
+            try {
+                JSONArray arr = request("GET", "/messages/" + URLEncoder.encode(target, "UTF-8") +
+                        "?after=" + lastMessageId, null, true).getJSONArray("items");
+                runOnUiThread(() -> {
+                    for (int i=0; i<arr.length(); i++) {
+                        JSONObject m = arr.optJSONObject(i);
+                        int id = m.optInt("id");
+                        if (id > lastMessageId) lastMessageId = id;
+                        boolean mine = myName.equals(m.optString("sender"));
+                        TextView bubble = label((mine ? "Вы" : "@" + target) + "\n" + m.optString("body"),
+                                15, TEXT, false);
+                        bubble.setPadding(14, 10, 14, 10);
+                        bubble.setBackground(shape(mine ? Color.rgb(57, 73, 170) : PANEL, 16));
+                        LinearLayout.LayoutParams lp = params(-2, -2, mine ? 55 : 0, 8);
+                        lp.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
+                        messageList.addView(bubble, lp);
+                    }
+                });
+            } catch (Exception e) { /* временный сбой сети — следующая проверка повторит запрос */ }
+        }).start();
+    }
+
+    private void sendMessage() {
+        String body = messageInput.getText().toString().trim();
+        if (body.isEmpty()) return;
+        messageInput.setText("");
+        new Thread(() -> {
+            try {
+                JSONObject data = new JSONObject();
+                data.put("to_username", chatUser); data.put("body", body);
+                request("POST", "/messages", data, true);
+                fetchMessages();
+            } catch (Exception e) { runOnUiThread(() -> toast("Не отправлено: " + e.getMessage())); }
+        }).start();
+    }
+
+    private void stopPolling() {
+        if (poller != null) handler.removeCallbacks(poller);
+        poller = null;
+    }
+
+    private void toast(String s) {
+        Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    }
+
+    @Override protected void onDestroy() {
+        stopPolling();
+        super.onDestroy();
+    }
+}
