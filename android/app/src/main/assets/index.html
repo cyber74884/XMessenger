@@ -45,39 +45,77 @@ input:focus{border-color:#00BFA5}
 </section>
 
 <script>
+
 const $=id=>document.getElementById(id);
 const phone=$('phone'),btn=$('btn-phone');
 const inputs=document.querySelectorAll('.code-row input');
+const API='http://127.0.0.1:8000';
+let checking=false;
 
 function show(id){
-document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-$(id).classList.add('active');
+    document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+    $(id).classList.add('active');
 }
 
 phone.addEventListener('input',()=>{
-btn.disabled=phone.value.replace(/\D/g,'').length<10;
+    btn.disabled=phone.value.replace(/\D/g,'').length<10;
 });
 
-btn.addEventListener('click',()=>{
-$('shown-phone').textContent=phone.value;
-show('step-code');
-inputs[0].focus();
+btn.addEventListener('click',async()=>{
+    btn.disabled=true;
+    $('error').textContent='';
+    try{
+        const r=await fetch(API+'/request-code',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phone:phone.value})
+        });
+        const d=await r.json();
+        if(!r.ok) throw new Error(d.detail||'Ошибка запроса');
+        $('shown-phone').textContent=phone.value;
+        inputs.forEach(x=>x.value='');
+        show('step-code');
+        inputs[0].focus();
+    }catch(e){
+        alert('Не удалось получить код: '+e.message);
+    }finally{
+        btn.disabled=phone.value.replace(/\D/g,'').length<10;
+    }
 });
 
 $('btn-back').addEventListener('click',()=>show('step-phone'));
 
-inputs.forEach((el,i)=>{
-el.addEventListener('input',()=>{
-el.value=el.value.replace(/\D/g,'').slice(0,1);
-if(el.value&&inputs[i+1])inputs[i+1].focus();
-if([...inputs].every(x=>x.value)){
-$('error').textContent='Пока это демонстрационный экран. SMS ещё не подключены.';
+async function verifyCode(){
+    if(checking)return;
+    checking=true;
+    const code=[...inputs].map(x=>x.value).join('');
+    try{
+        const r=await fetch(API+'/verify-code',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({phone:phone.value,code:code})
+        });
+        const d=await r.json();
+        if(!r.ok)throw new Error(d.detail||'Неверный код');
+        $('error').textContent='Номер телефона подтверждён!';
+    }catch(e){
+        $('error').textContent=e.message;
+    }finally{
+        checking=false;
+    }
 }
+
+inputs.forEach((el,i)=>{
+    el.addEventListener('input',()=>{
+        el.value=el.value.replace(/\D/g,'').slice(0,1);
+        if(el.value&&inputs[i+1])inputs[i+1].focus();
+        if([...inputs].every(x=>x.value))verifyCode();
+    });
+    el.addEventListener('keydown',e=>{
+        if(e.key==='Backspace'&&!el.value&&inputs[i-1])inputs[i-1].focus();
+    });
 });
-el.addEventListener('keydown',e=>{
-if(e.key==='Backspace'&&!el.value&&inputs[i-1])inputs[i-1].focus();
-});
-});
+
 </script>
 </body>
 </html>

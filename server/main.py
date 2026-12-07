@@ -8,7 +8,7 @@ from urllib.parse import urlparse, parse_qs, unquote
 DB = os.getenv("XM_DB", "xmessenger.db")
 SECRET = os.getenv("XM_SECRET", "CHANGE_THIS_DEVELOPMENT_SECRET_BEFORE_PUBLIC_DEPLOYMENT")
 TOKEN_SECONDS = 72 * 3600
-
+CODE_SECONDS = 300
 def connect():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
@@ -34,9 +34,15 @@ def init_db():
             body TEXT NOT NULL,
             created_at TEXT NOT NULL
         )""")
-        c.execute("CREATE INDEX IF NOT EXISTS idx_messages_pair ON messages(sender_id, recipient_id, id)")
+        
+        c.execute("""CREATE TABLE IF NOT EXISTS phone_codes (
+            phone TEXT PRIMARY KEY,
+            code_hash TEXT NOT NULL,
+            expires_at INTEGER NOT NULL,
+            attempts INTEGER NOT NULL DEFAULT 0
+        )""")
 init_db()
-
+        
 def b64e(b):
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
@@ -152,12 +158,67 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json(200, [dict(x) for x in rows])
         return self.send_json(404, {"detail":"Маршрут не найден"})
 
+    def request_code(self, data):
+        phone = str(data.get("phone", "")).strip()
+        digits = "".join(ch for ch in phone if ch.isdigit())
+
+        if len(digits) < 10 or len(digits) > 15:
+            return self.send_json(400, {"detail": "Неверный номер телефона"})
+
+        code = f"{secrets.randbelow(100000):05d}"
+        code_hash = hashlib.sha256(code.encode()).hexdigest()
+        expires = int(time.time()) + CODE_SECONDS
+
+        with connect() as c:
+            c.execute(
+                "INSERT OR REPLACE INTO phone_codes(phone, code_hash, expires_at, attempts) VALUES(?,?,?,0)",
+                (digits, code_hash, expires)
+            )
+
+        print(f"Код XMessenger для +{digits}: {code}", flush=True)
+        return self.send_json(200, {"ok": True, "detail": "Код создан"})
+
+
+    def verify_code(self, data):
+        phone = str(data.get("phone", "")).strip()
+        digits = "".join(ch for ch in phone if ch.isdigit())
+        code = str(data.get("code", "")).strip()
+
+        with connect() as c:
+            row = c.execute(
+                "SELECT code_hash, expires_at, attempts FROM phone_codes WHERE phone=?",
+                (digits,)
+            ).fetchone()
+
+            if not row:
+                return self.send_json(400, {"detail": "Сначала запросите код"})
+
+            if row["expires_at"] < int(time.time()) or row["attempts"] >= 5:
+                c.execute("DELETE FROM phone_codes WHERE phone=?", (digits,))
+                return self.send_json(400, {"detail": "Код истёк. Запросите новый"})
+
+            expected = hashlib.sha256(code.encode()).hexdigest()
+            if not hmac.compare_digest(expected, row["code_hash"]):
+                c.execute(
+                    "UPDATE phone_codes SET attempts=attempts+1 WHERE phone=?",
+                    (digits,)
+                )
+                return self.send_json(400, {"detail": "Неверный код"})
+
+            c.execute("DELETE FROM phone_codes WHERE phone=?", (digits,))
+
+        return self.send_json(200, {"ok": True, "verified": True})
     def do_POST(self):
         path = urlparse(self.path).path
         try:
             data = self.body_json()
         except Exception:
             return self.send_json(400, {"detail":"Некорректный JSON"})
+        if path == "/request-code":
+            return self.request_code(data)
+
+        if path == "/verify-code":
+            return self.verify_code(data)
         if path in ("/register", "/login"):
             username = str(data.get("username", "")).strip().lower()
             password = str(data.get("password", ""))
