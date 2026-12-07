@@ -9,6 +9,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.WebView;
 import android.widget.*;
 import org.json.*;
 import java.io.*;
@@ -35,7 +36,7 @@ public class MainActivity extends Activity {
 
     @Override public void onCreate(Bundle b) {
         super.onCreate(b);
-        showAuth();
+        showPhoneWebPreview();
     }
 
     private GradientDrawable shape(int color, int radius) {
@@ -83,6 +84,21 @@ public class MainActivity extends Activity {
         root.addView(heading);
     }
 
+
+    private void showPhoneWebPreview() {
+        LinearLayout layout = column();
+        setContentView(layout);
+
+        WebView web = new WebView(this);
+        web.getSettings().setJavaScriptEnabled(true);
+        layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
+
+        Button back = button("Назад к старому входу");
+        layout.addView(back, params(-1, 52, 0, 8));
+        back.setOnClickListener(v -> showAuth());
+
+        web.loadUrl("file:///android_asset/index.html");
+    }
 
     private void showAuth() {
         base("XMessenger");

@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;background:#111820;color:white;font-family:system-ui,sans-serif}
+.screen{display:none;min-height:100%;padding:24px;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:18px}
+.active{display:flex}
+.logo{width:88px;height:88px;border-radius:28px;background:#00BFA5;display:grid;place-items:center;font-size:44px;font-weight:800}
+h1{font-size:28px}
+.sub{color:#9aa5b1}
+input{width:100%;max-width:360px;height:56px;border:1px solid #1C2A36;border-radius:16px;background:#1C2A36;color:white;font-size:20px;text-align:center;outline:none}
+input:focus{border-color:#00BFA5}
+.btn{width:100%;max-width:360px;height:56px;border:0;border-radius:16px;background:#00BFA5;color:white;font-size:18px;font-weight:600}
+.btn:disabled{opacity:.4}
+.code-row{display:flex;gap:8px}
+.code-row input{width:48px;height:60px;font-size:26px;padding:0}
+.link{background:none;border:0;color:#00BFA5;font-size:16px}
+.error{color:#ff6b6b;min-height:20px}
+</style>
+</head>
+<body>
+<section id="step-phone" class="screen active">
+<div class="logo">X</div>
+<h1>XMessenger</h1>
+<p class="sub">Введите номер телефона, чтобы войти</p>
+<input id="phone" type="tel" placeholder="+380 00 000 00 00">
+<button id="btn-phone" class="btn" disabled>Далее</button>
+</section>
+
+<section id="step-code" class="screen">
+<h1>Введите код</h1>
+<p class="sub">Код отправлен на <b id="shown-phone"></b></p>
+<div class="code-row">
+<input maxlength="1" inputmode="numeric">
+<input maxlength="1" inputmode="numeric">
+<input maxlength="1" inputmode="numeric">
+<input maxlength="1" inputmode="numeric">
+<input maxlength="1" inputmode="numeric">
+</div>
+<p id="error" class="error"></p>
+<button id="btn-back" class="link">Изменить номер</button>
+</section>
+
+<script>
+const $=id=>document.getElementById(id);
+const phone=$('phone'),btn=$('btn-phone');
+const inputs=document.querySelectorAll('.code-row input');
+
+function show(id){
+document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+$(id).classList.add('active');
+}
+
+phone.addEventListener('input',()=>{
+btn.disabled=phone.value.replace(/\D/g,'').length<10;
+});
+
+btn.addEventListener('click',()=>{
+$('shown-phone').textContent=phone.value;
+show('step-code');
+inputs[0].focus();
+});
+
+$('btn-back').addEventListener('click',()=>show('step-phone'));
+
+inputs.forEach((el,i)=>{
+el.addEventListener('input',()=>{
+el.value=el.value.replace(/\D/g,'').slice(0,1);
+if(el.value&&inputs[i+1])inputs[i+1].focus();
+if([...inputs].every(x=>x.value)){
+$('error').textContent='Пока это демонстрационный экран. SMS ещё не подключены.';
+}
+});
+el.addEventListener('keydown',e=>{
+if(e.key==='Backspace'&&!el.value&&inputs[i-1])inputs[i-1].focus();
+});
+});
+</script>
+</body>
+</html>
