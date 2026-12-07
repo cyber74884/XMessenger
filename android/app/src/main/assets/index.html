@@ -161,6 +161,9 @@ $('btn-register').addEventListener('click', async()=>{
         const d=await r.json();
         if(!r.ok)throw new Error(d.detail||'Ошибка регистрации');
         localStorage.setItem('xm_token',d.token);
+        if(window.Android){
+            window.Android.registrationSuccess(d.token,d.user.username);
+        }
         error.style.color='#00BFA5';
         error.textContent='Аккаунт успешно создан!';
     }catch(e){

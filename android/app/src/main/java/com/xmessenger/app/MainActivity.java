@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.webkit.JavascriptInterface;
 import android.widget.*;
 import org.json.*;
 import java.io.*;
@@ -85,12 +86,25 @@ public class MainActivity extends Activity {
     }
 
 
+
+    private class WebAppBridge {
+        @JavascriptInterface
+        public void registrationSuccess(String authToken, String username) {
+            runOnUiThread(() -> {
+                token = authToken;
+                myName = username;
+                showChats();
+            });
+        }
+    }
+
     private void showPhoneWebPreview() {
         LinearLayout layout = column();
         setContentView(layout);
 
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        web.addJavascriptInterface(new WebAppBridge(), "Android");
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowUniversalAccessFromFileURLs(true);
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
