@@ -216,7 +216,6 @@ public class MainActivity extends Activity {
         back.setOnClickListener(v -> showChats());
     }
 
-nano +219 android/app/src/main/java/com/xmessenger/app/MainActivity.java    }0
 
 
     private void openChat(String username) {
