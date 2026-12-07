@@ -18,11 +18,11 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     // Эмулятор: 10.0.2.2. На телефоне с Termux: 127.0.0.1.
     private static final String SERVER = "http://127.0.0.1:8000";
-    private final int BG = Color.rgb(23, 33, 43);
-    private final int PANEL = Color.rgb(36, 47, 61);
-    private final int ACCENT = Color.rgb(51, 144, 236);
+    private final int BG = Color.rgb(16, 24, 32);
+    private final int PANEL = Color.rgb(28, 42, 53);
+    private final int ACCENT = Color.rgb(0, 191, 166);
     private final int TEXT = Color.rgb(255, 255, 255);
-    private final int MUTED = Color.rgb(145, 160, 175);
+    private final int MUTED = Color.rgb(169, 186, 197);
 
     private String token = "";
     private String myName = "";
@@ -82,40 +82,93 @@ public class MainActivity extends Activity {
         root.addView(heading);
     }
 
-    private void showAuth() {
-        base("X Messenger");
-        root.addView(label("Твои сообщения. Твоё пространство.", 14, MUTED, false));
-        Space gap = new Space(this); root.addView(gap, new LinearLayout.LayoutParams(1, 34));
-        EditText firstName = edit("Имя");
-        EditText lastName = edit("Фамилия");
-        EditText username = edit("Имя пользователя");
-        EditText password = edit("Пароль (минимум 6 символов)");
-        password.setInputType(129);
-        EditText confirmPassword = edit("Повтори пароль");
-        confirmPassword.setInputType(129);
 
-        root.addView(firstName, params(-1, 54, 0, 12));
-        root.addView(lastName, params(-1, 54, 0, 12));
-        root.addView(username, params(-1, 54, 0, 12));
-        root.addView(password, params(-1, 54, 0, 12));
-        root.addView(confirmPassword, params(-1, 54, 0, 12));
-        Button login = button("Войти");
-        Button register = button("Создать аккаунт");
-        root.addView(login, params(-1, 54, 0, 12));
-        root.addView(register, params(-1, 54, 0, 12));
-        TextView status = label("Сначала запусти сервер X Messenger в Termux.", 13, MUTED, false);
-        status.setPadding(0, 18, 0, 0); root.addView(status);
-        login.setOnClickListener(v -> authCall("/login", username.getText().toString(),
-                password.getText().toString(), "", "", status));
-        register.setOnClickListener(v -> {
-            if (!password.getText().toString().equals(confirmPassword.getText().toString())) {
-                status.setText("Пароли не совпадают.");
+    private void showAuth() {
+        base("XMessenger");
+
+        TextView logo = label("X", 64, ACCENT, true);
+        logo.setGravity(Gravity.CENTER);
+        root.addView(logo, params(-1, 110, 0, 20));
+
+        TextView subtitle = label(
+            "Общение без границ", 20, TEXT, true);
+        subtitle.setGravity(Gravity.CENTER);
+        root.addView(subtitle);
+
+        TextView description = label(
+            "Общайтесь, делитесь и оставайтесь на связи.",
+            14, MUTED, false);
+        description.setGravity(Gravity.CENTER);
+        description.setPadding(0, 12, 0, 35);
+        root.addView(description);
+
+        Button start = button("Начать");
+        root.addView(start, params(-1, 56, 0, 12));
+        start.setOnClickListener(v -> showPhoneRegistration());
+
+        Button login = button("У меня уже есть аккаунт");
+        login.setBackground(shape(PANEL, 18));
+        root.addView(login, params(-1, 56, 0, 12));
+        login.setOnClickListener(v -> showLogin());
+    }
+
+    private void showPhoneRegistration() {
+        base("Ваш номер телефона");
+
+        root.addView(label(
+            "Введите номер, чтобы зарегистрироваться в XMessenger.",
+            15, MUTED, false));
+
+        EditText phone = edit("+380 XX XXX XX XX");
+        phone.setInputType(3);
+        root.addView(phone, params(-1, 58, 0, 20));
+
+        TextView status = label("", 14, MUTED, false);
+        root.addView(status);
+
+        Button next = button("Продолжить");
+        root.addView(next, params(-1, 56, 0, 16));
+
+        next.setOnClickListener(v -> {
+            String number = phone.getText().toString().trim();
+            if (!number.matches("\\+?[0-9 ]{10,16}")) {
+                status.setText("Проверьте номер телефона.");
                 return;
             }
-            authCall("/register", username.getText().toString(),
-                    password.getText().toString(),
-                    firstName.getText().toString(), lastName.getText().toString(), status);
+            status.setText(
+                "Номер принят. Для отправки SMS подключим сервис подтверждения.");
         });
+
+        Button back = button("Назад");
+        back.setBackground(shape(PANEL, 18));
+        root.addView(back, params(-1, 52, 0, 12));
+        back.setOnClickListener(v -> showAuth());
+    }
+
+    private void showLogin() {
+        base("Вход в XMessenger");
+
+        EditText username = edit("Имя пользователя");
+        EditText password = edit("Пароль");
+        password.setInputType(129);
+
+        root.addView(username, params(-1, 54, 0, 12));
+        root.addView(password, params(-1, 54, 0, 12));
+
+        TextView status = label("", 13, MUTED, false);
+        root.addView(status);
+
+        Button login = button("Войти");
+        root.addView(login, params(-1, 54, 0, 14));
+
+        login.setOnClickListener(v -> authCall(
+            "/login", username.getText().toString(),
+            password.getText().toString(), "", "", status));
+
+        Button back = button("Назад");
+        back.setBackground(shape(PANEL, 18));
+        root.addView(back, params(-1, 52, 0, 12));
+        back.setOnClickListener(v -> showAuth());
     }
 
     private LinearLayout.LayoutParams params(int w, int h, int left, int bottom) {
@@ -202,7 +255,7 @@ public class MainActivity extends Activity {
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
-        nav.setBackgroundColor(Color.rgb(36, 47, 61));
+        nav.setBackgroundColor(Color.rgb(28, 42, 53));
 
         Button contactsTab = button("Контакты");
         Button chatsTab = button("Чаты");
@@ -307,7 +360,7 @@ public class MainActivity extends Activity {
 
                         TextView avatar = label(name.substring(0, 1).toUpperCase(), 22, Color.WHITE, true);
                         avatar.setGravity(Gravity.CENTER);
-                        avatar.setBackground(shape(Color.rgb(51, 144, 236), 60));
+                        avatar.setBackground(shape(Color.rgb(0, 191, 166), 60));
                         row.addView(avatar, params(50, 50, 0, 0));
 
                         LinearLayout details = new LinearLayout(this);
@@ -370,19 +423,19 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(23, 33, 43));
+        root.setBackgroundColor(Color.rgb(16, 24, 32));
         setContentView(root);
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(12, 12, 12, 12);
-        header.setBackgroundColor(Color.rgb(36, 47, 61));
+        header.setBackgroundColor(Color.rgb(28, 42, 53));
 
         TextView back = label("‹", 34, Color.WHITE, false);
         header.addView(back, params(35, 48, 0, 0));
         back.setOnClickListener(v -> showChats());
 
-        TextView avatar = label("●", 27, Color.rgb(51, 144, 236), true);
+        TextView avatar = label("●", 27, Color.rgb(0, 191, 166), true);
         header.addView(avatar, params(42, 48, 5, 0));
 
         LinearLayout nameBox = new LinearLayout(this);
@@ -418,14 +471,14 @@ public class MainActivity extends Activity {
         messageInput.setSingleLine(false);
         messageInput.setMaxLines(4);
         messageInput.setBackground(shape(
-                Color.rgb(36, 47, 61), 40));
+                Color.rgb(28, 42, 53), 40));
 
         sendRow.addView(messageInput,
                 new LinearLayout.LayoutParams(0, -2, 1));
 
         Button send = button("➤");
         send.setBackground(shape(
-                Color.rgb(51, 144, 236), 50));
+                Color.rgb(0, 191, 166), 50));
         sendRow.addView(send, params(52, 52, 7, 0));
         root.addView(sendRow);
 
@@ -467,7 +520,7 @@ public class MainActivity extends Activity {
 
                         bubble.setBackground(shape(
                                 mine ? Color.rgb(42, 113, 183)
-                                     : Color.rgb(36, 47, 61), 16));
+                                     : Color.rgb(28, 42, 53), 16));
 
                         LinearLayout.LayoutParams lp =
                                 new LinearLayout.LayoutParams(
