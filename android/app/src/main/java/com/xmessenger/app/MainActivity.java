@@ -125,14 +125,14 @@ public class MainActivity extends Activity {
 
     private void authCall(String path, String user, String pass,
                           String firstName, String lastName, TextView status) {
-        user = user.trim();
+        final String cleanUser = user.trim();
 
-        if (user.length() < 3) {
+        if (cleanUser.length() < 3) {
             status.setText("Логин должен содержать минимум 3 символа.");
             return;
         }
 
-        if (!user.matches("[a-zA-Z0-9_]+")) {
+        if (!cleanUser.matches("[a-zA-Z0-9_]+")) {
             status.setText("Используй только английские буквы, цифры и _.");
             return;
         }
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             try {
                 JSONObject data = new JSONObject();
-                data.put("username", user.trim());
+                data.put("username", cleanUser);
                 data.put("password", pass);
                 data.put("first_name", firstName);
                 data.put("last_name", lastName);
