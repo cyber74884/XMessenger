@@ -91,6 +91,7 @@ public class MainActivity extends Activity {
 
         WebView web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
+        web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowUniversalAccessFromFileURLs(true);
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
