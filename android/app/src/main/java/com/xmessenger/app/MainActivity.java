@@ -304,19 +304,21 @@ public class MainActivity extends Activity {
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
+        nav.setPadding(8, 6, 8, 6);
+        nav.setElevation(12);
         nav.setBackgroundColor(Color.rgb(28, 42, 53));
 
-        Button contactsTab = button("Контакты");
-        Button chatsTab = button("Чаты");
-        Button profileTab = button("Профиль");
+        Button contactsTab = button("👥\nКонтакты");
+        Button chatsTab = button("💬\nЧаты");
+        Button profileTab = button("👤\nПрофиль");
 
         contactsTab.setTextColor(Color.WHITE);
         chatsTab.setTextColor(Color.WHITE);
         profileTab.setTextColor(Color.WHITE);
 
-        nav.addView(contactsTab, new LinearLayout.LayoutParams(0, 52, 1));
-        nav.addView(chatsTab, new LinearLayout.LayoutParams(0, 52, 1));
-        nav.addView(profileTab, new LinearLayout.LayoutParams(0, 52, 1));
+        nav.addView(contactsTab, new LinearLayout.LayoutParams(0, 64, 1));
+        nav.addView(chatsTab, new LinearLayout.LayoutParams(0, 64, 1));
+        nav.addView(profileTab, new LinearLayout.LayoutParams(0, 64, 1));
 
         root.addView(nav);
         contactsTab.setOnClickListener(v -> showSearch());
@@ -542,7 +544,7 @@ public class MainActivity extends Activity {
         };
         handler.post(poller);
     }
-    
+
     private void fetchMessages() {
         final String target = chatUser;
         new Thread(() -> {
