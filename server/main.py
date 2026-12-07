@@ -22,6 +22,11 @@ def init_db():
             password_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
         )""")
+        columns = [row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()]
+        for name in ("first_name", "last_name", "bio"):
+            if name not in columns:
+                c.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
+
         c.execute("""CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             sender_id INTEGER NOT NULL,
@@ -101,7 +106,7 @@ class Handler(BaseHTTPRequestHandler):
         if uid is None:
             return None
         with connect() as c:
-            row = c.execute("SELECT id, username FROM users WHERE id=?", (uid,)).fetchone()
+            row = c.execute("SELECT id, username, first_name, last_name, bio FROM users WHERE id=?", (uid,)).fetchone()
         return dict(row) if row else None
 
     def do_GET(self):
@@ -162,9 +167,12 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"detail":"Пароль должен содержать от 6 до 72 символов"})
             with connect() as c:
                 if path == "/register":
+                    first_name = str(data.get("first_name", "")).strip()[:40]
+                    last_name = str(data.get("last_name", "")).strip()[:40]
                     try:
-                        cur = c.execute("INSERT INTO users(username,password_hash,created_at) VALUES(?,?,?)",
-                            (username, hash_password(password), datetime.now(timezone.utc).isoformat()))
+                        cur = c.execute(
+                            "INSERT INTO users(username,password_hash,created_at,first_name,last_name) VALUES(?,?,?,?,?)",
+                            (username, hash_password(password), datetime.now(timezone.utc).isoformat(), first_name, last_name))
                         uid = cur.lastrowid
                     except sqlite3.IntegrityError:
                         return self.send_json(409, {"detail":"Это имя пользователя уже занято"})
@@ -177,6 +185,20 @@ class Handler(BaseHTTPRequestHandler):
         user = self.auth_user()
         if not user:
             return self.send_json(401, {"detail":"Требуется вход"})
+        if path == "/profile":
+            first_name = str(data.get("first_name", "")).strip()[:40]
+            last_name = str(data.get("last_name", "")).strip()[:40]
+            bio = str(data.get("bio", "")).strip()[:160]
+            with connect() as c:
+                c.execute(
+                    "UPDATE users SET first_name=?, last_name=?, bio=? WHERE id=?",
+                    (first_name, last_name, bio, user["id"])
+                )
+                row = c.execute(
+                    "SELECT id, username, first_name, last_name, bio FROM users WHERE id=?",
+                    (user["id"],)
+                ).fetchone()
+            return self.send_json(200, dict(row))
         if path == "/messages":
             recipient_name = str(data.get("to_username", "")).strip().lower()
             body = str(data.get("body", "")).strip()

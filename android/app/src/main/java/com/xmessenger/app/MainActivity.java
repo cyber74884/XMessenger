@@ -86,11 +86,19 @@ public class MainActivity extends Activity {
         base("X Messenger");
         root.addView(label("Твои сообщения. Твоё пространство.", 14, MUTED, false));
         Space gap = new Space(this); root.addView(gap, new LinearLayout.LayoutParams(1, 34));
+        EditText firstName = edit("Имя");
+        EditText lastName = edit("Фамилия");
         EditText username = edit("Имя пользователя");
         EditText password = edit("Пароль (минимум 6 символов)");
         password.setInputType(129);
-        root.addView(username, params( -1, 54, 0, 12));
+        EditText confirmPassword = edit("Повтори пароль");
+        confirmPassword.setInputType(129);
+
+        root.addView(firstName, params(-1, 54, 0, 12));
+        root.addView(lastName, params(-1, 54, 0, 12));
+        root.addView(username, params(-1, 54, 0, 12));
         root.addView(password, params(-1, 54, 0, 12));
+        root.addView(confirmPassword, params(-1, 54, 0, 12));
         Button login = button("Войти");
         Button register = button("Создать аккаунт");
         root.addView(login, params(-1, 54, 0, 12));
@@ -98,9 +106,16 @@ public class MainActivity extends Activity {
         TextView status = label("Сначала запусти сервер X Messenger в Termux.", 13, MUTED, false);
         status.setPadding(0, 18, 0, 0); root.addView(status);
         login.setOnClickListener(v -> authCall("/login", username.getText().toString(),
-                password.getText().toString(), status));
-        register.setOnClickListener(v -> authCall("/register", username.getText().toString(),
-                password.getText().toString(), status));
+                password.getText().toString(), "", "", status));
+        register.setOnClickListener(v -> {
+            if (!password.getText().toString().equals(confirmPassword.getText().toString())) {
+                status.setText("Пароли не совпадают.");
+                return;
+            }
+            authCall("/register", username.getText().toString(),
+                    password.getText().toString(),
+                    firstName.getText().toString(), lastName.getText().toString(), status);
+        });
     }
 
     private LinearLayout.LayoutParams params(int w, int h, int left, int bottom) {
@@ -108,12 +123,33 @@ public class MainActivity extends Activity {
         p.leftMargin = left; p.bottomMargin = bottom; return p;
     }
 
-    private void authCall(String path, String user, String pass, TextView status) {
+    private void authCall(String path, String user, String pass,
+                          String firstName, String lastName, TextView status) {
+        user = user.trim();
+
+        if (user.length() < 3) {
+            status.setText("Логин должен содержать минимум 3 символа.");
+            return;
+        }
+
+        if (!user.matches("[a-zA-Z0-9_]+")) {
+            status.setText("Используй только английские буквы, цифры и _.");
+            return;
+        }
+
+        if (pass.length() < 6) {
+            status.setText("Пароль должен содержать минимум 6 символов.");
+            return;
+        }
+
         status.setText("Подключение...");
         new Thread(() -> {
             try {
                 JSONObject data = new JSONObject();
-                data.put("username", user.trim()); data.put("password", pass);
+                data.put("username", user.trim());
+                data.put("password", pass);
+                data.put("first_name", firstName);
+                data.put("last_name", lastName);
                 JSONObject result = request("POST", path, data, false);
                 token = result.getString("token");
                 myName = result.getJSONObject("user").getString("username");
@@ -183,13 +219,73 @@ public class MainActivity extends Activity {
         root.addView(nav);
         contactsTab.setOnClickListener(v -> showSearch());
         chatsTab.setOnClickListener(v -> showChats());
-        profileTab.setOnClickListener(v -> {
-            base("Мой профиль");
-            root.addView(label("@" + myName, 22, TEXT, true));
-            Button back = button("Назад к чатам");
-            root.addView(back, params(-1, 52, 0, 12));
-            back.setOnClickListener(x -> showChats());
-        });
+        profileTab.setOnClickListener(v -> showProfile());
+    }
+
+
+    private void showProfile() {
+        stopPolling();
+        base("Мой профиль");
+
+        TextView avatar = label(myName.substring(0, 1).toUpperCase(), 34, Color.WHITE, true);
+        avatar.setGravity(Gravity.CENTER);
+        avatar.setBackground(shape(ACCENT, 100));
+        root.addView(avatar, params(90, 90, 0, 18));
+
+        TextView status = label("Загрузка профиля...", 14, MUTED, false);
+        root.addView(status);
+
+        new Thread(() -> {
+            try {
+                JSONObject profile = request("GET", "/me", null, true);
+                runOnUiThread(() -> {
+                    root.removeView(status);
+
+                    EditText first = edit("Имя");
+                    EditText last = edit("Фамилия");
+                    EditText bio = edit("О себе");
+
+                    first.setText(profile.optString("first_name", ""));
+                    last.setText(profile.optString("last_name", ""));
+                    bio.setText(profile.optString("bio", ""));
+
+                    root.addView(label("@" + myName, 16, MUTED, true));
+                    root.addView(first, params(-1, 54, 0, 10));
+                    root.addView(last, params(-1, 54, 0, 10));
+                    root.addView(bio, params(-1, 54, 0, 10));
+
+                    Button save = button("Сохранить профиль");
+                    root.addView(save, params(-1, 54, 0, 14));
+
+                    TextView result = label("", 14, MUTED, false);
+                    root.addView(result);
+
+                    save.setOnClickListener(v -> {
+                        save.setEnabled(false);
+                        new Thread(() -> {
+                            try {
+                                JSONObject data = new JSONObject();
+                                data.put("first_name", first.getText().toString());
+                                data.put("last_name", last.getText().toString());
+                                data.put("bio", bio.getText().toString());
+                                request("POST", "/profile", data, true);
+                                runOnUiThread(() -> {
+                                    result.setText("Профиль сохранён!");
+                                    save.setEnabled(true);
+                                });
+                            } catch (Exception e) {
+                                runOnUiThread(() -> {
+                                    result.setText("Ошибка: " + e.getMessage());
+                                    save.setEnabled(true);
+                                });
+                            }
+                        }).start();
+                    });
+                });
+            } catch (Exception e) {
+                runOnUiThread(() -> status.setText("Ошибка: " + e.getMessage()));
+            }
+        }).start();
     }
 
     private void loadChats() {
