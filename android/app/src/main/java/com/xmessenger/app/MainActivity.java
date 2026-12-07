@@ -147,29 +147,42 @@ public class MainActivity extends Activity {
     }
 
     private void showLogin() {
-        base("Вход в XMessenger");
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        root = column();
+        root.setGravity(Gravity.CENTER);
+        setContentView(root);
+
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setGravity(Gravity.CENTER);
+        form.setPadding(0, 0, 0, 0);
+        root.addView(form, new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.MATCH_PARENT,
+            ViewGroup.LayoutParams.WRAP_CONTENT
+        ));
+
+        TextView heading = label("Вход в XMessenger", 28, TEXT, true);
+        heading.setGravity(Gravity.CENTER);
+        form.addView(heading, params(-1, -2, 0, 28));
 
         EditText username = edit("Имя пользователя");
         EditText password = edit("Пароль");
         password.setInputType(129);
 
-        root.addView(username, params(-1, 60, 0, 16));
-        root.addView(password, params(-1, 60, 0, 16));
+        form.addView(username, params(-1, 60, 0, 16));
+        form.addView(password, params(-1, 60, 0, 16));
 
         TextView status = label("", 13, MUTED, false);
-        root.addView(status);
+        form.addView(status, params(-1, -2, 0, 8));
 
         Button login = button("Войти");
-        root.addView(login, params(-1, 58, 0, 20));
-
+        form.addView(login, params(-1, 58, 0, 20));
         login.setOnClickListener(v -> authCall(
             "/login", username.getText().toString(),
             password.getText().toString(), "", "", status));
 
         Button back = button("Назад");
         back.setBackground(shape(PANEL, 18));
-        root.addView(back, params(-1, 52, 0, 12));
+        form.addView(back, params(-1, 52, 0, 12));
         back.setOnClickListener(v -> showAuth());
     }
 
