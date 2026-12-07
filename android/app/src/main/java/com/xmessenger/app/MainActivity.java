@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     private LinearLayout column() {
         LinearLayout l = new LinearLayout(this);
         l.setOrientation(LinearLayout.VERTICAL);
-        l.setPadding(22, 18, 22, 18);
+        l.setPadding(16, 20, 16, 20);
         l.setBackgroundColor(BG);
         return l;
     }
@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
     private void base(String title) {
         root = column();
         setContentView(root);
-        TextView heading = label(title, 27, TEXT, true);
+        TextView heading = label(title, 28, TEXT, true);
         heading.setPadding(0, 12, 0, 20);
         root.addView(heading);
     }
@@ -152,14 +152,14 @@ public class MainActivity extends Activity {
         EditText password = edit("Пароль");
         password.setInputType(129);
 
-        root.addView(username, params(-1, 54, 0, 12));
-        root.addView(password, params(-1, 54, 0, 12));
+        root.addView(username, params(-1, 60, 0, 16));
+        root.addView(password, params(-1, 60, 0, 16));
 
         TextView status = label("", 13, MUTED, false);
         root.addView(status);
 
         Button login = button("Войти");
-        root.addView(login, params(-1, 54, 0, 14));
+        root.addView(login, params(-1, 58, 0, 20));
 
         login.setOnClickListener(v -> authCall(
             "/login", username.getText().toString(),
@@ -308,7 +308,7 @@ public class MainActivity extends Activity {
                     root.addView(bio, params(-1, 54, 0, 10));
 
                     Button save = button("Сохранить профиль");
-                    root.addView(save, params(-1, 54, 0, 14));
+                    root.addView(save, params(-1, 58, 0, 20));
 
                     TextView result = label("", 14, MUTED, false);
                     root.addView(result);
@@ -389,7 +389,7 @@ public class MainActivity extends Activity {
     private void showSearch() {
         base("Найти пользователя");
         EditText query = edit("Имя пользователя или часть имени");
-        root.addView(query, params(-1, 54, 0, 12));
+        root.addView(query, params(-1, 60, 0, 16));
         Button search = button("Поиск");
         root.addView(search, params(-1, 52, 0, 12));
         LinearLayout results = new LinearLayout(this); results.setOrientation(LinearLayout.VERTICAL);
