@@ -148,17 +148,16 @@ public class MainActivity extends Activity {
 
     private void showLogin() {
         root = column();
-        root.setGravity(Gravity.CENTER);
+        root.setGravity(Gravity.TOP);
         setContentView(root);
+
+        View topSpace = new View(this);
+        root.addView(topSpace, new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout form = new LinearLayout(this);
         form.setOrientation(LinearLayout.VERTICAL);
-        form.setGravity(Gravity.CENTER);
-        form.setPadding(0, 0, 0, 0);
-        root.addView(form, new LinearLayout.LayoutParams(
-            ViewGroup.LayoutParams.MATCH_PARENT,
-            ViewGroup.LayoutParams.WRAP_CONTENT
-        ));
+        form.setGravity(Gravity.CENTER_HORIZONTAL);
+        root.addView(form, new LinearLayout.LayoutParams(-1, -2));
 
         TextView heading = label("Вход в XMessenger", 28, TEXT, true);
         heading.setGravity(Gravity.CENTER);
@@ -168,22 +167,25 @@ public class MainActivity extends Activity {
         EditText password = edit("Пароль");
         password.setInputType(129);
 
-        form.addView(username, params(-1, 60, 0, 16));
-        form.addView(password, params(-1, 60, 0, 16));
+        form.addView(username, params(-1, 64, 0, 16));
+        form.addView(password, params(-1, 64, 0, 16));
 
         TextView status = label("", 13, MUTED, false);
         form.addView(status, params(-1, -2, 0, 8));
 
         Button login = button("Войти");
-        form.addView(login, params(-1, 58, 0, 20));
+        form.addView(login, params(-1, 60, 0, 20));
         login.setOnClickListener(v -> authCall(
             "/login", username.getText().toString(),
             password.getText().toString(), "", "", status));
 
         Button back = button("Назад");
         back.setBackground(shape(PANEL, 18));
-        form.addView(back, params(-1, 52, 0, 12));
+        form.addView(back, params(-1, 54, 0, 12));
         back.setOnClickListener(v -> showAuth());
+
+        View bottomSpace = new View(this);
+        root.addView(bottomSpace, new LinearLayout.LayoutParams(-1, 0, 1));
     }
 
     private LinearLayout.LayoutParams params(int w, int h, int left, int bottom) {
