@@ -44,6 +44,18 @@ input:focus{border-color:#00BFA5}
 <button id="btn-back" class="link">Изменить номер</button>
 </section>
 
+<section id="step-register" class="screen">
+<h1>Создание аккаунта</h1>
+<p class="sub">Номер подтверждён: <b id="register-phone"></b></p>
+<input id="reg-username" placeholder="Логин" maxlength="24">
+<input id="reg-first" placeholder="Имя" maxlength="40">
+<input id="reg-last" placeholder="Фамилия" maxlength="40">
+<input id="reg-password" type="password" placeholder="Пароль">
+<input id="reg-password2" type="password" placeholder="Повторите пароль">
+<p id="reg-error" class="error"></p>
+<button id="btn-register" class="btn">Создать аккаунт</button>
+</section>
+
 <script>
 
 const $=id=>document.getElementById(id);
@@ -97,7 +109,8 @@ async function verifyCode(){
         });
         const d=await r.json();
         if(!r.ok)throw new Error(d.detail||'Неверный код');
-        $('error').textContent='Номер телефона подтверждён!';
+        $('register-phone').textContent=phone.value;
+        show('step-register');
     }catch(e){
         $('error').textContent=e.message;
     }finally{
@@ -114,6 +127,48 @@ inputs.forEach((el,i)=>{
     el.addEventListener('keydown',e=>{
         if(e.key==='Backspace'&&!el.value&&inputs[i-1])inputs[i-1].focus();
     });
+});
+
+
+$('btn-register').addEventListener('click', async()=>{
+    const username=$('reg-username').value.trim();
+    const first_name=$('reg-first').value.trim();
+    const last_name=$('reg-last').value.trim();
+    const password=$('reg-password').value;
+    const password2=$('reg-password2').value;
+    const error=$('reg-error');
+
+    error.textContent='';
+    if(password!==password2){
+        error.textContent='Пароли не совпадают';
+        return;
+    }
+
+    const btn=$('btn-register');
+    btn.disabled=true;
+    try{
+        const r=await fetch(API+'/register',{
+            method:'POST',
+            headers:{'Content-Type':'application/json'},
+            body:JSON.stringify({
+                phone:phone.value,
+                username,
+                first_name,
+                last_name,
+                password
+            })
+        });
+        const d=await r.json();
+        if(!r.ok)throw new Error(d.detail||'Ошибка регистрации');
+        localStorage.setItem('xm_token',d.token);
+        error.style.color='#00BFA5';
+        error.textContent='Аккаунт успешно создан!';
+    }catch(e){
+        error.style.color='#ff6b6b';
+        error.textContent=e.message;
+    }finally{
+        btn.disabled=false;
+    }
 });
 
 </script>

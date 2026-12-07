@@ -27,6 +27,10 @@ def init_db():
             if name not in columns:
                 c.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
 
+        if "phone" not in columns:
+            c.execute("ALTER TABLE users ADD COLUMN phone TEXT")
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL")
+
         c.execute("""CREATE TABLE IF NOT EXISTS messages (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             sender_id INTEGER NOT NULL,
@@ -40,6 +44,10 @@ def init_db():
             code_hash TEXT NOT NULL,
             expires_at INTEGER NOT NULL,
             attempts INTEGER NOT NULL DEFAULT 0
+        )""")
+        c.execute("""CREATE TABLE IF NOT EXISTS verified_phones (
+            phone TEXT PRIMARY KEY,
+            expires_at INTEGER NOT NULL
         )""")
 init_db()
         
@@ -205,6 +213,10 @@ class Handler(BaseHTTPRequestHandler):
                 )
                 return self.send_json(400, {"detail": "Неверный код"})
 
+            c.execute(
+                "INSERT OR REPLACE INTO verified_phones(phone, expires_at) VALUES(?, ?)",
+                (digits, int(time.time()) + 600)
+            )
             c.execute("DELETE FROM phone_codes WHERE phone=?", (digits,))
 
         return self.send_json(200, {"ok": True, "verified": True})
@@ -228,13 +240,25 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(400, {"detail":"Пароль должен содержать от 6 до 72 символов"})
             with connect() as c:
                 if path == "/register":
+                    phone = "".join(ch for ch in str(data.get("phone", "")) if ch.isdigit())
+                    if not phone:
+                        return self.send_json(400, {"detail": "Укажите номер телефона"})
+                    verified = c.execute(
+                        "SELECT expires_at FROM verified_phones WHERE phone=?",
+                        (phone,)
+                    ).fetchone()
+                    if not verified or verified["expires_at"] < int(time.time()):
+                        return self.send_json(403, {"detail": "Сначала подтвердите номер телефона"})
+                    if c.execute("SELECT id FROM users WHERE phone=?", (phone,)).fetchone():
+                        return self.send_json(409, {"detail": "Этот номер уже зарегистрирован"})
                     first_name = str(data.get("first_name", "")).strip()[:40]
                     last_name = str(data.get("last_name", "")).strip()[:40]
                     try:
                         cur = c.execute(
-                            "INSERT INTO users(username,password_hash,created_at,first_name,last_name) VALUES(?,?,?,?,?)",
-                            (username, hash_password(password), datetime.now(timezone.utc).isoformat(), first_name, last_name))
+                            "INSERT INTO users(username,password_hash,created_at,first_name,last_name,phone) VALUES(?,?,?,?,?,?)",
+                            (username, hash_password(password), datetime.now(timezone.utc).isoformat(), first_name, last_name, phone))
                         uid = cur.lastrowid
+                        c.execute("DELETE FROM verified_phones WHERE phone=?", (phone,))
                     except sqlite3.IntegrityError:
                         return self.send_json(409, {"detail":"Это имя пользователя уже занято"})
                 else:
