@@ -18,11 +18,11 @@ import java.nio.charset.StandardCharsets;
 public class MainActivity extends Activity {
     // Эмулятор: 10.0.2.2. На телефоне с Termux: 127.0.0.1.
     private static final String SERVER = "http://127.0.0.1:8000";
-    private final int BG = Color.rgb(12, 17, 29);
-    private final int PANEL = Color.rgb(23, 31, 48);
-    private final int ACCENT = Color.rgb(91, 110, 245);
-    private final int TEXT = Color.rgb(238, 242, 255);
-    private final int MUTED = Color.rgb(151, 163, 186);
+    private final int BG = Color.rgb(23, 33, 43);
+    private final int PANEL = Color.rgb(36, 47, 61);
+    private final int ACCENT = Color.rgb(51, 144, 236);
+    private final int TEXT = Color.rgb(255, 255, 255);
+    private final int MUTED = Color.rgb(145, 160, 175);
 
     private String token = "";
     private String myName = "";
@@ -163,6 +163,33 @@ public class MainActivity extends Activity {
         Button logout = button("Выйти");
         root.addView(logout, params(-1, 48, 0, 4));
         logout.setOnClickListener(v -> { token = ""; myName = ""; showAuth(); });
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setBackgroundColor(Color.rgb(36, 47, 61));
+
+        Button contactsTab = button("Контакты");
+        Button chatsTab = button("Чаты");
+        Button profileTab = button("Профиль");
+
+        contactsTab.setTextColor(Color.WHITE);
+        chatsTab.setTextColor(Color.WHITE);
+        profileTab.setTextColor(Color.WHITE);
+
+        nav.addView(contactsTab, new LinearLayout.LayoutParams(0, 52, 1));
+        nav.addView(chatsTab, new LinearLayout.LayoutParams(0, 52, 1));
+        nav.addView(profileTab, new LinearLayout.LayoutParams(0, 52, 1));
+
+        root.addView(nav);
+        contactsTab.setOnClickListener(v -> showSearch());
+        chatsTab.setOnClickListener(v -> showChats());
+        profileTab.setOnClickListener(v -> {
+            base("Мой профиль");
+            root.addView(label("@" + myName, 22, TEXT, true));
+            Button back = button("Назад к чатам");
+            root.addView(back, params(-1, 52, 0, 12));
+            back.setOnClickListener(x -> showChats());
+        });
     }
 
     private void loadChats() {
@@ -178,9 +205,31 @@ public class MainActivity extends Activity {
                         JSONObject o = arr.optJSONObject(i);
                         String name = o.optString("username");
                         String last = o.optString("last_message", "Начни общение");
-                        TextView row = label("●   @" + name + "\n      " + last, 16, TEXT, false);
-                        row.setPadding(14, 16, 14, 16); row.setBackground(shape(PANEL, 16));
-                        content.addView(row, params(-1, -2, 0, 9));
+                        LinearLayout row = new LinearLayout(this);
+                        row.setGravity(Gravity.CENTER_VERTICAL);
+                        row.setPadding(12, 10, 12, 10);
+
+                        TextView avatar = label(name.substring(0, 1).toUpperCase(), 22, Color.WHITE, true);
+                        avatar.setGravity(Gravity.CENTER);
+                        avatar.setBackground(shape(Color.rgb(51, 144, 236), 60));
+                        row.addView(avatar, params(50, 50, 0, 0));
+
+                        LinearLayout details = new LinearLayout(this);
+                        details.setOrientation(LinearLayout.VERTICAL);
+                        details.setPadding(12, 0, 0, 0);
+                        details.addView(label("@" + name, 16, TEXT, true));
+                        TextView preview = label(last, 13, MUTED, false);
+                        preview.setMaxLines(1);
+                        preview.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        details.addView(preview);
+                        row.addView(details, new LinearLayout.LayoutParams(0, -2, 1));
+
+                        View line = new View(this);
+                        line.setBackgroundColor(Color.rgb(45, 58, 72));
+                        LinearLayout.LayoutParams lineParams = new LinearLayout.LayoutParams(-1, 1);
+                        lineParams.leftMargin = 62;
+                        content.addView(row, params(-1, -2, 0, 0));
+                        content.addView(line, lineParams);
                         row.setOnClickListener(v -> openChat(name));
                     }
                 });
@@ -225,19 +274,19 @@ public class MainActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(11, 20, 26));
+        root.setBackgroundColor(Color.rgb(23, 33, 43));
         setContentView(root);
 
         LinearLayout header = new LinearLayout(this);
         header.setGravity(Gravity.CENTER_VERTICAL);
         header.setPadding(12, 12, 12, 12);
-        header.setBackgroundColor(Color.rgb(32, 44, 51));
+        header.setBackgroundColor(Color.rgb(36, 47, 61));
 
         TextView back = label("‹", 34, Color.WHITE, false);
         header.addView(back, params(35, 48, 0, 0));
         back.setOnClickListener(v -> showChats());
 
-        TextView avatar = label("●", 27, Color.rgb(0, 168, 132), true);
+        TextView avatar = label("●", 27, Color.rgb(51, 144, 236), true);
         header.addView(avatar, params(42, 48, 5, 0));
 
         LinearLayout nameBox = new LinearLayout(this);
@@ -273,14 +322,14 @@ public class MainActivity extends Activity {
         messageInput.setSingleLine(false);
         messageInput.setMaxLines(4);
         messageInput.setBackground(shape(
-                Color.rgb(32, 44, 51), 40));
+                Color.rgb(36, 47, 61), 40));
 
         sendRow.addView(messageInput,
                 new LinearLayout.LayoutParams(0, -2, 1));
 
         Button send = button("➤");
         send.setBackground(shape(
-                Color.rgb(0, 168, 132), 50));
+                Color.rgb(51, 144, 236), 50));
         sendRow.addView(send, params(52, 52, 7, 0));
         root.addView(sendRow);
 
@@ -321,8 +370,8 @@ public class MainActivity extends Activity {
                         bubble.setPadding(14, 10, 14, 10);
 
                         bubble.setBackground(shape(
-                                mine ? Color.rgb(0, 92, 75)
-                                     : Color.rgb(32, 44, 51), 16));
+                                mine ? Color.rgb(42, 113, 183)
+                                     : Color.rgb(36, 47, 61), 16));
 
                         LinearLayout.LayoutParams lp =
                                 new LinearLayout.LayoutParams(
