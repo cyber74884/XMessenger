@@ -1,118 +1,164 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Профиль — XMessenger</title>
-<link rel="stylesheet" href="profile.css">
-<link rel="stylesheet" href="dock.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Профиль — XMessenger</title>
+  <link rel="stylesheet" href="profile.css">
+  <link rel="stylesheet" href="dock.css">
   <link rel="stylesheet" href="accounts.css">
 </head>
 <body>
 
-<div class="page">
-  <div class="top">
-    <h1>Мой профиль</h1>
+<div class="hero">
+  <button class="round l" id="qr" aria-label="Мой профиль">
+    <svg viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+      <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+      <path d="M14 14h2v2h-2zM19 14h2M14 19h2M19 19h2v2"/>
+    </svg>
+  </button>
+
+  <button class="round r" id="dots" aria-label="Меню">
+    <svg viewBox="0 0 24 24" style="fill:currentColor;stroke:none">
+      <circle cx="12" cy="5" r="1.9"/>
+      <circle cx="12" cy="12" r="1.9"/>
+      <circle cx="12" cy="19" r="1.9"/>
+    </svg>
+  </button>
+
+  <div class="menu" id="menu">
+    <button id="m-acc">Аккаунты</button>
+    <button id="m-settings">Настройки</button>
+    <button class="red" id="m-out">Выйти</button>
   </div>
 
-  <div class="cover"></div>
+  <div class="ava" id="ava"><span id="avatarLetter">?</span></div>
+  <div class="name" id="title">Загрузка...</div>
+  <div class="status">в сети</div>
+</div>
 
-  <div class="profile-head">
-    <div class="avatar" id="avatar">U</div>
-    <button class="btn" onclick="editProfile()">Изменить</button>
+<div class="actions">
+  <button class="act" id="myCode">
+    <svg viewBox="0 0 24 24">
+      <rect x="3" y="3" width="7" height="7" rx="1"/>
+      <rect x="14" y="3" width="7" height="7" rx="1"/>
+      <rect x="3" y="14" width="7" height="7" rx="1"/>
+      <path d="M14 14h2v2h-2zM19 14h2M14 19h2M19 19h2v2"/>
+    </svg>
+    Мой код
+  </button>
+
+  <button class="act" id="edit">
+    <svg viewBox="0 0 24 24">
+      <path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19z"/>
+      <path d="M14.5 6.5l3 3"/>
+    </svg>
+    <span id="editText">Изменить</span>
+  </button>
+
+  <button class="act" id="settings">
+    <svg viewBox="0 0 24 24">
+      <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/>
+      <circle cx="12" cy="12" r="5"/>
+    </svg>
+    Настройки
+  </button>
+</div>
+
+<div class="card" id="card">
+  <div class="f" id="f-name">
+    <input id="firstName" readonly placeholder="Не указано">
+    <label>Имя</label>
   </div>
 
-  <div class="profile-info">
-    <h2 id="displayName">Загрузка...</h2>
-    <p id="displayUsername">@username</p>
+  <div class="f">
+    <input id="lastName" readonly placeholder="Не указано">
+    <label>Фамилия</label>
   </div>
 
-  <div class="card">
-    <h3>Информация</h3>
-
-    <div class="field">
-      <label>Имя</label>
-      <input id="firstName" maxlength="40" disabled>
-    </div>
-
-    <div class="field">
-      <label>Фамилия</label>
-      <input id="lastName" maxlength="40" disabled>
-    </div>
-
-    <div class="field">
-      <label>Имя пользователя</label>
-      <input id="username" disabled>
-    </div>
-
-    <div class="field">
-      <label>О себе</label>
-      <textarea id="bio" maxlength="160" disabled></textarea>
-    </div>
-
-    <div class="field" id="saveArea" style="display:none">
-      <button class="btn" onclick="saveProfile()">Сохранить</button>
-      <button class="btn" onclick="cancelEdit()" style="background:#354653;color:white">Отмена</button>
-    </div>
+  <div class="f">
+    <input id="username" readonly placeholder="Загрузка...">
+    <label>Имя пользователя</label>
   </div>
 
-  <div class="card">
-    <div class="item" onclick="openSettings()">
-      <div class="symbol">⚙</div>
-      <div class="description">
-        Настройки
-        <small>Оформление, приватность и уведомления</small>
-      </div>
-      <span>›</span>
-    </div>
+  <div class="f">
+    <textarea id="bio" readonly placeholder="Расскажите о себе"></textarea>
+    <label>О себе</label>
+  </div>
+
+  <div id="saveArea" style="display:none;padding:12px 0">
+    <button class="act" id="save" style="width:100%;background:var(--accent);color:#102029">
+      Сохранить
+    </button>
+    <button class="act" id="cancel" style="width:100%;margin-top:8px">
+      Отмена
+    </button>
   </div>
 </div>
 
-  <button onclick="goChats()">◉<br>Чаты</button>
-  <button onclick="goContacts()">♧<br>Контакты</button>
-  <button class="active">●<br>Профиль</button>
-</nav>
+<div class="toast" id="toast"></div>
 
 <script>
 let originalProfile = {};
+let editing = false;
+
+function getToken() {
+  return window.Android
+    ? Android.getToken()
+    : localStorage.getItem('xm_token');
+}
+
+function notify(message) {
+  const el = document.getElementById('toast');
+  el.textContent = message;
+  el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2500);
+}
 
 async function loadProfile() {
   try {
-    const token = window.Android ? Android.getToken() : localStorage.getItem('xm_token');
     const response = await fetch('http://127.0.0.1:8000/me', {
-  headers: { Authorization: 'Bearer ' + token }
-});
+      headers: { Authorization: 'Bearer ' + getToken() }
+    });
 
-    if (!response.ok) throw new Error('Ошибка загрузки профиля');
+    if (!response.ok) throw new Error('Не удалось загрузить профиль');
 
     const p = await response.json();
     originalProfile = p;
 
     document.getElementById('firstName').value = p.first_name || '';
     document.getElementById('lastName').value = p.last_name || '';
-    document.getElementById('username').value = p.username || '';
+    document.getElementById('username').value = '@' + (p.username || '');
     document.getElementById('bio').value = p.bio || '';
 
     updateDisplay(p);
   } catch (e) {
-    document.getElementById('displayName').textContent = 'Не удалось загрузить';
-    if (window.Android) Android.showToast(e.message);
+    document.getElementById('title').textContent = 'Ошибка загрузки';
+    notify(e.message);
   }
 }
 
 function updateDisplay(p) {
   const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
-  document.getElementById('displayName').textContent = name || p.username || 'Пользователь';
-  document.getElementById('displayUsername').textContent = '@' + (p.username || 'user');
-  document.getElementById('avatar').textContent =
-    (name || p.username || 'U')[0].toUpperCase();
+  const display = name || p.username || 'Пользователь';
+
+  document.getElementById('title').textContent = display;
+  document.getElementById('avatarLetter').textContent =
+    display.charAt(0).toUpperCase();
 }
 
 function editProfile() {
+  editing = true;
+
   ['firstName', 'lastName', 'bio'].forEach(id => {
-    document.getElementById(id).disabled = false;
+    document.getElementById(id).readOnly = false;
   });
+
+  document.getElementById('card').classList.add('editing');
   document.getElementById('saveArea').style.display = 'block';
+  document.getElementById('editText').textContent = 'Редактирование';
 }
 
 function cancelEdit() {
@@ -121,14 +167,17 @@ function cancelEdit() {
   document.getElementById('bio').value = originalProfile.bio || '';
 
   ['firstName', 'lastName', 'bio'].forEach(id => {
-    document.getElementById(id).disabled = true;
+    document.getElementById(id).readOnly = true;
   });
+
+  editing = false;
+  document.getElementById('card').classList.remove('editing');
   document.getElementById('saveArea').style.display = 'none';
+  document.getElementById('editText').textContent = 'Изменить';
 }
 
 async function saveProfile() {
   try {
-    const token = window.Android ? Android.getToken() : localStorage.getItem('xm_token');
     const data = {
       first_name: document.getElementById('firstName').value,
       last_name: document.getElementById('lastName').value,
@@ -139,37 +188,77 @@ async function saveProfile() {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: 'Bearer ' + token
+        Authorization: 'Bearer ' + getToken()
       },
       body: JSON.stringify(data)
     });
 
     const result = await response.json();
-    if (!response.ok) throw new Error(result.detail || 'Не удалось сохранить');
+    if (!response.ok) {
+      throw new Error(result.detail || 'Ошибка сохранения');
+    }
 
     originalProfile = result;
+    document.getElementById('firstName').value = result.first_name || '';
+    document.getElementById('lastName').value = result.last_name || '';
+    document.getElementById('bio').value = result.bio || '';
+    document.getElementById('username').value = '@' + (result.username || '');
+
     updateDisplay(result);
     cancelEdit();
-    alert('Профиль сохранён');
+    notify('Профиль сохранён');
   } catch (e) {
-    alert(e.message);
+    notify(e.message);
   }
 }
 
-function goChats() {
-  if (window.Android) Android.goChats();
-}
+document.getElementById('edit').onclick = () => {
+  if (editing) cancelEdit();
+  else editProfile();
+};
 
-function goContacts() {
-  if (window.Android) Android.openSearch();
-}
+document.getElementById('save').onclick = saveProfile;
+document.getElementById('cancel').onclick = cancelEdit;
 
-function openSettings() {
-  if (window.Android) Android.openSettings();
-}
+document.getElementById('dots').onclick = () => {
+  document.getElementById('menu').classList.toggle('show');
+};
+
+document.getElementById('m-acc').onclick = () => {
+  document.getElementById('menu').classList.remove('show');
+  if (typeof openAccountsMenu === 'function') openAccountsMenu();
+};
+
+document.getElementById('m-settings').onclick = () => {
+  Android.openSettings();
+};
+
+document.getElementById('settings').onclick = () => {
+  Android.openSettings();
+};
+
+document.getElementById('m-out').onclick = () => {
+  Android.logout();
+};
+
+document.getElementById('myCode').onclick = () => {
+  notify('Ваш логин: @' + (originalProfile.username || ''));
+};
+
+document.getElementById('qr').onclick = () => {
+  notify('Ваш логин: @' + (originalProfile.username || ''));
+};
+
+document.addEventListener('click', e => {
+  const menu = document.getElementById('menu');
+  if (!menu.contains(e.target) && e.target.id !== 'dots') {
+    menu.classList.remove('show');
+  }
+});
 
 loadProfile();
 </script>
+
 <script src="dock.js"></script>
 <script src="accounts.js"></script>
 </body>
