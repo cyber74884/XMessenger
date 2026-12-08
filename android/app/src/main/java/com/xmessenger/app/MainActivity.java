@@ -143,53 +143,57 @@ public class MainActivity extends Activity {
         "338896934198-bfcgg6gvdusptm2bm8la1srsgp71miat.apps.googleusercontent.com";
 
 private void startGoogleSignIn() {
-    CredentialManager credentialManager = CredentialManager.create(this);
+    try {
+        CredentialManager credentialManager = CredentialManager.create(this);
 
-    GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
-            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
-            .setFilterByAuthorizedAccounts(false)
-            .setAutoSelectEnabled(false)
-            .build();
+        GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+                .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+                .setFilterByAuthorizedAccounts(false)
+                .setAutoSelectEnabled(false)
+                .build();
 
-    GetCredentialRequest request = new GetCredentialRequest.Builder()
-            .addCredentialOption(googleIdOption)
-            .build();
+        GetCredentialRequest request = new GetCredentialRequest.Builder()
+                .addCredentialOption(googleIdOption)
+                .build();
 
-    credentialManager.getCredentialAsync(
-            this,
-            request,
-            new CancellationSignal(),
-            getMainExecutor(),
-            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
-                @Override
-                public void onResult(GetCredentialResponse response) {
-                    try {
-                        Credential credential = response.getCredential();
+        credentialManager.getCredentialAsync(
+                this,
+                request,
+                new CancellationSignal(),
+                getMainExecutor(),
+                new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                    @Override
+                    public void onResult(GetCredentialResponse response) {
+                        try {
+                            Credential credential = response.getCredential();
 
-                        if (credential instanceof CustomCredential &&
-                                GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
-                                        .equals(((CustomCredential) credential).getType())) {
+                            if (credential instanceof CustomCredential &&
+                                    GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                            .equals(((CustomCredential) credential).getType())) {
 
-                            GoogleIdTokenCredential googleCredential =
-                                    GoogleIdTokenCredential.createFrom(
-                                            ((CustomCredential) credential).getData()
-                                    );
+                                GoogleIdTokenCredential googleCredential =
+                                        GoogleIdTokenCredential.createFrom(
+                                                ((CustomCredential) credential).getData()
+                                        );
 
-                            sendGoogleTokenToServer(googleCredential.getIdToken());
-                        } else {
-                            toast("Не удалось получить Google-аккаунт");
+                                sendGoogleTokenToServer(googleCredential.getIdToken());
+                            } else {
+                                toast("Не удалось получить Google-аккаунт");
+                            }
+                        } catch (Exception e) {
+                            toast("Ошибка Google-входа: " + e.getMessage());
                         }
-                    } catch (Exception e) {
-                        toast("Ошибка Google-входа: " + e.getMessage());
+                    }
+
+                    @Override
+                    public void onError(GetCredentialException e) {
+                        toast("Google-вход: " + e.getMessage());
                     }
                 }
-
-                @Override
-                public void onError(GetCredentialException e) {
-                    toast("Google-вход: " + e.getMessage());
-                }
-            }
-    );
+        );
+    } catch (Exception e) {
+        toast("Ошибка запуска Google: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+    }
 }
 
 private void sendGoogleTokenToServer(String googleToken) {
