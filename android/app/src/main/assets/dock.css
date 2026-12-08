@@ -1,0 +1,60 @@
+.dock {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  padding: 6px;
+  background: rgba(28, 42, 54, .96);
+  backdrop-filter: blur(12px);
+  border-radius: 32px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  z-index: 50;
+}
+
+.dock .tab {
+  flex: 1;
+  height: 72px;
+  border-radius: 26px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.dock .tab svg {
+  width: 30px;
+  height: 30px;
+  stroke-width: 1.8;
+}
+
+.dock .tab.active {
+  background: rgba(0, 191, 165, .2);
+  color: #00BFA5;
+}
+
+.dock .tab.active svg {
+  fill: rgba(0, 191, 165, .45);
+}
+
+.nav-ava {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #00BFA5 center/cover no-repeat;
+  display: grid;
+  place-items: center;
+  font-style: normal;
+  font-size: 15px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.dock .tab.active .nav-ava {
+  box-shadow: 0 0 0 2px #00BFA5;
+}

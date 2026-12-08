@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>XMessenger — Контакты</title>
+<link rel="stylesheet" href="dock.css">
+
+<style>
+:root {
+  --bg: #111820;
+  --panel: #1C2A36;
+  --accent: #00BFA5;
+  --muted: #9aa5b1;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  background: var(--bg);
+  color: white;
+  font-family: system-ui, sans-serif;
+  padding-bottom: 110px;
+}
+header {
+  padding: 25px 18px 18px;
+  font-size: 26px;
+  font-weight: 800;
+}
+header small {
+  display: block;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+  margin-top: 4px;
+}
+.search {
+  margin: 10px 16px 20px;
+}
+.search input {
+  width: 100%;
+  padding: 15px;
+  border: 1px solid #293946;
+  border-radius: 15px;
+  background: var(--panel);
+  color: white;
+  font-size: 16px;
+  outline: none;
+}
+.search input:focus {
+  border-color: var(--accent);
+}
+#users {
+  padding: 0 16px;
+}
+.user {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 13px 5px;
+  border-bottom: 1px solid #293946;
+  cursor: pointer;
+}
+.avatar {
+  width: 49px;
+  height: 49px;
+  border-radius: 50%;
+  background: #00BFA5;
+  display: grid;
+  place-items: center;
+  color: #102029;
+  font-size: 21px;
+  font-weight: 800;
+}
+.info { flex: 1; min-width: 0; }
+.username {
+  font-size: 16px;
+  font-weight: 700;
+}
+.description {
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 3px;
+}
+.status {
+  text-align: center;
+  color: var(--muted);
+  padding: 30px 10px;
+}
+</style>
+</head>
+
+<body>
+<header>
+  Контакты
+  <small>Найди собеседника в XMessenger</small>
+</header>
+
+<div class="search">
+  <input id="searchInput"
+         type="search"
+         placeholder="Поиск по имени пользователя..."
+         autocomplete="off">
+</div>
+
+<div id="users">
+  <div class="status">Загрузка контактов...</div>
+</div>
+
+<script>
+const API = "http://127.0.0.1:8000";
+let searchTimer;
+
+function getToken() {
+  return window.Android
+    ? Android.getToken()
+    : localStorage.getItem("xm_token");
+}
+
+async function loadUsers(query = "") {
+  const list = document.getElementById("users");
+
+  try {
+    const response = await fetch(
+      API + "/users?q=" + encodeURIComponent(query),
+      {
+        headers: {
+          "Authorization": "Bearer " + getToken()
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error("Ошибка загрузки: " + response.status);
+    }
+
+    const users = await response.json();
+    list.innerHTML = "";
+
+    if (!users.length) {
+      list.innerHTML =
+        '<div class="status">Пользователи не найдены</div>';
+      return;
+    }
+
+    users.forEach(user => {
+      const item = document.createElement("div");
+      item.className = "user";
+
+      const avatar = document.createElement("div");
+      avatar.className = "avatar";
+      avatar.textContent = user.username.charAt(0).toUpperCase();
+
+      const info = document.createElement("div");
+      info.className = "info";
+
+      const name = document.createElement("div");
+      name.className = "username";
+      name.textContent = user.username;
+
+      const description = document.createElement("div");
+      description.className = "description";
+      description.textContent = "Начать общение";
+
+      info.append(name, description);
+      item.append(avatar, info);
+
+      item.addEventListener("click", () => {
+        if (window.Android) {
+          Android.openChat(user.username);
+        }
+      });
+
+      list.appendChild(item);
+    });
+
+  } catch (error) {
+    list.innerHTML =
+      '<div class="status">Не удалось загрузить контакты.<br>' +
+      error.message + '</div>';
+  }
+}
+
+document.getElementById("searchInput")
+  .addEventListener("input", event => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => {
+      loadUsers(event.target.value.trim());
+    }, 300);
+  });
+
+loadUsers();
+</script>
+
+<script src="dock.js"></script>
+</body>
+</html>
