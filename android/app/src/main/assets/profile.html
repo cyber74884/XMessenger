@@ -273,13 +273,20 @@ document.addEventListener('click', e => {
   }
 });
 
-document.getElementById('ava').onclick = () => {
-  if (window.Android && Android.chooseAvatar) {
-    Android.chooseAvatar();
+const avatarButton = document.getElementById('ava');
+
+avatarButton.style.cursor = 'pointer';
+
+avatarButton.addEventListener('click', function() {
+  notify('Нажатие на аватар');
+
+  if (window.Android && typeof window.Android.chooseAvatar === 'function') {
+    window.Android.chooseAvatar();
   } else {
-    notify('Галерея недоступна');
+    notify('Android-мост недоступен');
   }
-};
+});
+
 
 window.onAvatarPicked = async function(dataUrl) {
   try {
