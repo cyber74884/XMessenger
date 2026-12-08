@@ -32,6 +32,9 @@ import android.widget.*;
 import org.json.*;
 import java.io.*;
 import java.net.*;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.TimeZone;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
@@ -892,7 +895,23 @@ public void logout() {
         handler.post(poller);
     }
 
-    private void fetchMessages() {
+private String formatMessageTime(String raw) {
+    try {
+        SimpleDateFormat input =
+        new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",
+                java.util.Locale.US);
+input.setTimeZone(TimeZone.getTimeZone("UTC"));
+Date date = input.parse(raw.substring(0, 19));
+
+        SimpleDateFormat output =
+                new SimpleDateFormat("HH:mm",
+                        java.util.Locale.getDefault());
+        return output.format(date);
+    } catch (Exception e) {
+        return raw;
+    }
+}
+private void fetchMessages() {
         final String target = chatUser;
         new Thread(() -> {
             try {
@@ -912,26 +931,41 @@ public void logout() {
 
                         boolean mine = myName.equals(m.optString("sender"));
 
-                        TextView bubble = label(
-                                m.optString("body"), 15,
-                                Color.WHITE, false);
+                        LinearLayout bubble = new LinearLayout(this);
+bubble.setOrientation(LinearLayout.VERTICAL);
+bubble.setPadding(13, 9, 13, 7);
 
-                        bubble.setPadding(14, 10, 14, 10);
+GradientDrawable bubbleBg = new GradientDrawable();
+bubbleBg.setColor(mine
+        ? Color.rgb(0, 105, 92)
+        : Color.rgb(37, 48, 59));
+bubbleBg.setCornerRadii(mine
+        ? new float[]{18,18,4,4,18,18,18,18}
+        : new float[]{4,4,18,18,18,18,18,18});
+bubble.setBackground(bubbleBg);
 
-                        bubble.setBackground(shape(
-                                mine ? Color.rgb(42, 113, 183)
-                                     : Color.rgb(28, 42, 53), 16));
+TextView body = label(
+        m.optString("body"), 16, Color.WHITE, false);
+body.setMaxWidth((int)(getResources()
+        .getDisplayMetrics().widthPixels * 0.78f));
+bubble.addView(body);
 
-                        LinearLayout.LayoutParams lp =
-                                new LinearLayout.LayoutParams(
-                                        -2, -2);
+TextView time = label(
+        formatMessageTime(m.optString("created_at")), 10,
+        Color.rgb(180, 205, 198), false);
+time.setGravity(Gravity.RIGHT);
+LinearLayout.LayoutParams timeParams =
+        new LinearLayout.LayoutParams(-1, -2);
+timeParams.topMargin = 4;
+bubble.addView(time, timeParams);
 
-                        lp.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
-                        lp.setMargins(
-                                mine ? 55 : 0, 4,
-                                mine ? 0 : 55, 4);
+LinearLayout.LayoutParams lp =
+        new LinearLayout.LayoutParams(-2, -2);
+lp.gravity = mine ? Gravity.RIGHT : Gravity.LEFT;
+lp.setMargins(mine ? 45 : 0, 4,
+        mine ? 0 : 45, 4);
 
-                        messageList.addView(bubble, lp);
+messageList.addView(bubble, lp);
                           chatScroll.post(() ->
                                   chatScroll.fullScroll(View.FOCUS_DOWN));
                     }
