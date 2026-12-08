@@ -139,14 +139,7 @@ async function loadProfile() {
     notify(e.message);
   }
 }
-
-  const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
-  const display = name || p.username || 'Пользователь';
-
-  document.getElementById('title').textContent = display;
-  document.getElementById('avatarLetter').textContent =
-    display.charAt(0).toUpperCase();
-}function updateDisplay(p) {
+function updateDisplay(p) {
   const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
   const display = name || p.username || 'Пользователь';
 

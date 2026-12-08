@@ -48,6 +48,7 @@ public class MainActivity extends Activity {
     private String chatUser = "";
     private int lastMessageId = 0;
     private LinearLayout root, content, messageList;
+    private ScrollView chatScroll;
     private WebView homeWebView;
     private EditText messageInput;
     private Handler handler = new Handler();
@@ -849,15 +850,15 @@ public void logout() {
                 params(30, 48, 5, 0));
         root.addView(header);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFillViewport(true);
+        chatScroll = new ScrollView(this);
+        chatScroll.setFillViewport(true);
 
         messageList = new LinearLayout(this);
         messageList.setOrientation(LinearLayout.VERTICAL);
         messageList.setPadding(10, 12, 10, 12);
-        scroll.addView(messageList);
+        chatScroll.addView(messageList);
 
-        root.addView(scroll,
+        root.addView(chatScroll,
                 new LinearLayout.LayoutParams(-1, 0, 1));
 
         LinearLayout sendRow = new LinearLayout(this);
@@ -895,11 +896,13 @@ public void logout() {
         final String target = chatUser;
         new Thread(() -> {
             try {
+                int afterId = lastMessageId;
                 JSONArray arr = request("GET",
                         "/messages/" + URLEncoder.encode(target, "UTF-8") +
-                        "?after=" + lastMessageId, null, true).getJSONArray("items");
+                        "?after=" + afterId, null, true).getJSONArray("items");
 
                 runOnUiThread(() -> {
+                    if (!target.equals(chatUser)) return;
                     for (int i = 0; i < arr.length(); i++) {
                         JSONObject m = arr.optJSONObject(i);
                         int id = m.optInt("id");
@@ -929,6 +932,8 @@ public void logout() {
                                 mine ? 0 : 55, 4);
 
                         messageList.addView(bubble, lp);
+                          chatScroll.post(() ->
+                                  chatScroll.fullScroll(View.FOCUS_DOWN));
                     }
                 });
             } catch (Exception e) {

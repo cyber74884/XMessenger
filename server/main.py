@@ -320,7 +320,7 @@ class Handler(BaseHTTPRequestHandler):
                 })
 
             except Exception as e:
-                print("Google auth error:", str(e))
+                print("GOOGLE AUTH ERROR:", repr(e), flush=True)
                 return self.send_json(401, {
                     "detail": "Не удалось войти через Google. Проверьте аккаунт и соединение."
                 })
