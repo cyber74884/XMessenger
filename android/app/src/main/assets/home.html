@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root {
+  --bg: #111820;
+  --panel: #1C2A36;
+  --accent: #00BFA5;
+  --muted: #9aa5b1;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: white;
+  font-family: Arial, sans-serif;
+}
+.page {
+  min-height: 100vh;
+  padding: 18px 16px 100px;
+}
+.top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.logo {
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  background: var(--accent);
+  color: #102029;
+  display: grid;
+  place-items: center;
+  font-size: 25px;
+  font-weight: bold;
+}
+.brand { font-size: 22px; font-weight: bold; }
+.subtitle { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.avatar {
+  margin-left: auto;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: var(--panel);
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  font-size: 20px;
+}
+.switch {
+  display: flex;
+  background: var(--panel);
+  border-radius: 14px;
+  padding: 4px;
+  margin-bottom: 20px;
+}
+.switch button {
+  flex: 1;
+  border: 0;
+  padding: 12px;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--muted);
+  font-size: 14px;
+}
+.switch button.active {
+  background: var(--accent);
+  color: #102029;
+  font-weight: bold;
+}
+.section {
+  font-size: 19px;
+  font-weight: bold;
+  margin-bottom: 14px;
+}
+.chat {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 10px;
+  border-bottom: 1px solid #263541;
+}
+.chat-avatar {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--accent);
+  display: grid;
+  place-items: center;
+  font-size: 21px;
+}
+.chat-info { flex: 1; min-width: 0; }
+.chat-name { font-weight: bold; margin-bottom: 6px; }
+.chat-last {
+  color: var(--muted);
+  font-size: 13px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-time { color: var(--muted); font-size: 11px; }
+.empty {
+  text-align: center;
+  color: var(--muted);
+  padding: 55px 20px;
+  line-height: 1.6;
+}
+.fab {
+  position: fixed;
+  right: 22px;
+  bottom: 94px;
+  width: 58px;
+  height: 58px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--accent);
+  color: #102029;
+  font-size: 30px;
+  box-shadow: 0 5px 20px #0006;
+}
+.dock {
+  position: fixed;
+  bottom: 14px;
+  left: 14px;
+  right: 14px;
+  display: flex;
+  background: var(--panel);
+  border-radius: 20px;
+  padding: 9px 4px;
+  box-shadow: 0 5px 25px #0008;
+}
+.dock button {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 7px 2px;
+  font-size: 12px;
+}
+.dock button.active { color: var(--accent); }
+.dock span { display: block; font-size: 21px; margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="top">
+    <div class="logo">X</div>
+    <div>
+      <div class="brand">XMessenger</div>
+      <div class="subtitle">Общение без границ</div>
+    </div>
+    <div class="avatar">●</div>
+  </header>
+
+  <div class="switch">
+    <button class="active">Все</button>
+    <button>Непрочитанные</button>
+  </div>
+
+  <div class="section">Последние диалоги</div>
+
+  <div id="chatList">
+    <div class="empty">
+      <div style="font-size:38px;margin-bottom:12px">💬</div>
+      Здесь пока нет чатов.<br>
+      Нажми на +, чтобы найти собеседника.
+    </div>
+  </div>
+</div>
+
+<button class="fab" onclick="newChat()">+</button>
+
+<nav class="dock">
+  <button onclick="showChats()" class="active">
+    <span>💬</span>Чаты
+  </button>
+  <button onclick="showContacts()">
+    <span>👥</span>Контакты
+  </button>
+  <button onclick="showProfile()">
+    <span>👤</span>Профиль
+  </button>
+</nav>
+
+<script>
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
+  })[c]);
+}
+
+function renderChats(items) {
+  const list = document.getElementById("chatList");
+  list.innerHTML = "";
+
+  if (!items || items.length === 0) {
+    list.innerHTML = '<div class="empty">💬<br>Здесь пока нет чатов.<br>Нажми на +, чтобы найти собеседника.</div>';
+    return;
+  }
+
+  items.forEach(item => {
+    const username = item.username || "Пользователь";
+    const last = item.last_message || "Начни общение";
+
+    const chat = document.createElement("div");
+    chat.className = "chat";
+    chat.innerHTML = `
+      <div class="chat-avatar">${escapeHtml(username.charAt(0).toUpperCase())}</div>
+      <div class="chat-info">
+        <div class="chat-name">${escapeHtml(username)}</div>
+        <div class="chat-last">${escapeHtml(last)}</div>
+      </div>
+      <div class="chat-time"> </div>
+    `;
+
+    chat.addEventListener("click", () => {
+      if (window.Android) Android.openChat(username);
+    });
+
+    list.appendChild(chat);
+  });
+}
+
+function newChat() {
+  if (window.Android) Android.openSearch();
+}
+function showChats() {
+  if (window.Android) Android.loadChats();
+}
+function showContacts() {
+  if (window.Android) Android.openSearch();
+}
+function showProfile() {
+  if (window.Android) Android.openProfile();
+}
+
+if (window.Android) Android.loadChats();
+</script>
+</body>
+</html>
+ 

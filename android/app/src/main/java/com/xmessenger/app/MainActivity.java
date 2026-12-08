@@ -31,6 +31,7 @@ public class MainActivity extends Activity {
     private String chatUser = "";
     private int lastMessageId = 0;
     private LinearLayout root, content, messageList;
+    private WebView homeWebView;
     private EditText messageInput;
     private Handler handler = new Handler();
     private Runnable poller;
@@ -135,6 +136,39 @@ public class MainActivity extends Activity {
 
                  showChats();
             });
+        }
+        @JavascriptInterface
+        public void openSearch() {
+            runOnUiThread(() -> showSearch());
+        }
+
+        @JavascriptInterface
+        public void openProfile() {
+            runOnUiThread(() -> showProfile());
+        }
+        @JavascriptInterface
+        public void openChat(String username) {
+            runOnUiThread(() -> MainActivity.this.openChat(username));
+        }
+
+        @JavascriptInterface
+        public void loadChats() {
+            new Thread(() -> {
+                try {
+                    JSONArray chats = request("GET", "/chats", null, true)
+                        .getJSONArray("items");
+
+                    runOnUiThread(() -> {
+                        if (homeWebView != null) {
+                            homeWebView.evaluateJavascript(
+                                "renderChats(" + chats.toString() + ")", null);
+                        }
+                    });
+                } catch (Exception e) {
+                    runOnUiThread(() -> toast(
+                        "Не удалось загрузить чаты: " + e.getMessage()));
+                }
+            }).start();
         }
     }
 
@@ -334,58 +368,20 @@ public class MainActivity extends Activity {
 
     private void showChats() {
         stopPolling();
-        base("X Messenger");
-        TextView who = label("Вы вошли как @" + myName, 14, MUTED, false);
-        root.addView(who);
-        Button find = button("＋  Написать пользователю");
-        root.addView(find, params(-1, 54, 0, 18));
-        find.setOnClickListener(v -> showSearch());
-        root.addView(label("Последние диалоги", 18, TEXT, true));
-        content = new LinearLayout(this); content.setOrientation(LinearLayout.VERTICAL);
-        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1));
-        loadChats();
-        Button logout = button("Выйти");
-        root.addView(logout, params(-1, 48, 0, 4));
-        logout.setOnClickListener(v -> {
 
-        token = "";
-        myName = "";
-        getSharedPreferences("xmessenger", MODE_PRIVATE)
-       .edit()
-       .clear()
-       .apply();
-    showPhoneWebPreview();
-});
+        root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Color.rgb(17, 24, 32));
+        setContentView(root);
 
+        homeWebView = new WebView(this);
+        homeWebView.getSettings().setJavaScriptEnabled(true);
+        homeWebView.getSettings().setDomStorageEnabled(true);
+        homeWebView.addJavascriptInterface(new WebAppBridge(), "Android");
 
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(8, 6, 8, 6);
-        nav.setElevation(12);
-        nav.setBackgroundColor(Color.rgb(28, 42, 53));
-
-        Button contactsTab = button("👥\nКонтакты");
-        Button chatsTab = button("💬\nЧаты");
-        Button profileTab = button("👤\nПрофиль");
-
-        contactsTab.setTextColor(Color.WHITE);
-        chatsTab.setTextColor(Color.WHITE);
-        profileTab.setTextColor(Color.WHITE);
-
-
-
-
-
-        nav.addView(contactsTab, new LinearLayout.LayoutParams(0, 64, 1));
-        nav.addView(chatsTab, new LinearLayout.LayoutParams(0, 64, 1));
-        nav.addView(profileTab, new LinearLayout.LayoutParams(0, 64, 1));
-
-        root.addView(nav);
-        contactsTab.setOnClickListener(v -> showSearch());
-        chatsTab.setOnClickListener(v -> showChats());
-        profileTab.setOnClickListener(v -> showProfile());
+        root.addView(homeWebView, new LinearLayout.LayoutParams(-1, -1));
+        homeWebView.loadUrl("file:///android_asset/home.html");
     }
-
 
     private void showProfile() {
         stopPolling();
