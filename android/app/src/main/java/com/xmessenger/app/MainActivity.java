@@ -40,8 +40,7 @@ public class MainActivity extends Activity {
     super.onCreate(b);
 
     android.content.SharedPreferences prefs =
-        saveAccount(token, myName);
-     saveAccount(token, myName);
+        getSharedPreferences("xmessenger", MODE_PRIVATE);
 
     token = prefs.getString("token", "");
     myName = prefs.getString("username", "");
