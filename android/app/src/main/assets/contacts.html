@@ -8,82 +8,127 @@
 
 <style>
 :root {
-  --bg: #111820;
-  --panel: #1C2A36;
-  --accent: #00BFA5;
-  --muted: #9aa5b1;
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-soft: #edf2ef;
+  --text: #18231f;
+  --muted: #84918a;
+  --accent: #287b62;
+  --accent-soft: #e1f1e9;
+  --line: #e8ede9;
 }
-* { box-sizing: border-box; margin: 0; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #151b19;
+    --surface: #202925;
+    --surface-soft: #29332e;
+    --text: #edf4ef;
+    --muted: #9baaa1;
+    --accent: #79c9a4;
+    --accent-soft: #294638;
+    --line: #303b35;
+  }
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+}
+
 body {
+  min-height: 100vh;
   background: var(--bg);
-  color: white;
+  color: var(--text);
   font-family: system-ui, sans-serif;
   padding-bottom: 110px;
 }
+
 header {
-  padding: 25px 18px 18px;
+  padding: 25px 20px 20px;
   font-size: 26px;
   font-weight: 800;
+  letter-spacing: -.5px;
 }
+
 header small {
   display: block;
   color: var(--muted);
   font-size: 13px;
   font-weight: 400;
-  margin-top: 4px;
+  margin-top: 5px;
 }
+
 .search {
-  margin: 10px 16px 20px;
+  margin: 10px 16px 22px;
 }
+
 .search input {
   width: 100%;
-  padding: 15px;
-  border: 1px solid #293946;
-  border-radius: 15px;
-  background: var(--panel);
-  color: white;
-  font-size: 16px;
+  padding: 15px 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 15px;
   outline: none;
 }
+
 .search input:focus {
   border-color: var(--accent);
 }
+
 #users {
   padding: 0 16px;
 }
+
 .user {
   display: flex;
   align-items: center;
   gap: 13px;
-  padding: 13px 5px;
-  border-bottom: 1px solid #293946;
+  padding: 13px 12px;
+  margin-bottom: 7px;
+  border: 1px solid var(--line);
+  border-radius: 17px;
+  background: var(--surface);
   cursor: pointer;
 }
+
 .avatar {
   width: 49px;
   height: 49px;
-  border-radius: 50%;
-  background: #00BFA5;
+  flex-shrink: 0;
+  border-radius: 17px;
+  background: var(--accent-soft);
   display: grid;
   place-items: center;
-  color: #102029;
+  color: var(--accent);
   font-size: 21px;
   font-weight: 800;
 }
-.info { flex: 1; min-width: 0; }
+
+.info {
+  flex: 1;
+  min-width: 0;
+}
+
 .username {
+  color: var(--text);
   font-size: 16px;
   font-weight: 700;
 }
+
 .description {
   color: var(--muted);
   font-size: 13px;
-  margin-top: 3px;
+  margin-top: 4px;
 }
+
 .status {
   text-align: center;
   color: var(--muted);
-  padding: 30px 10px;
+  padding: 35px 10px;
 }
 </style>
   <link rel="stylesheet" href="accounts.css">

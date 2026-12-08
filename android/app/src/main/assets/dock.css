@@ -1,60 +1,84 @@
+:root {
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-soft: #edf2ef;
+  --text: #18231f;
+  --muted: #84918a;
+  --accent: #287b62;
+  --accent-soft: #e1f1e9;
+  --line: #e8ede9;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #151b19;
+    --surface: #202925;
+    --surface-soft: #29332e;
+    --text: #edf4ef;
+    --muted: #9baaa1;
+    --accent: #79c9a4;
+    --accent-soft: #294638;
+    --line: #303b35;
+  }
+}
 .dock {
   position: fixed;
-  left: 12px;
-  right: 12px;
+  left: 16px;
+  right: 16px;
   bottom: calc(12px + env(safe-area-inset-bottom));
   display: flex;
-  padding: 6px;
-  background: rgba(28, 42, 54, .96);
-  backdrop-filter: blur(12px);
-  border-radius: 32px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, .45);
+  padding: 7px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  box-shadow: 0 8px 30px #00000012;
   z-index: 50;
+  transition: background .25s, border-color .25s;
 }
 
 .dock .tab {
   flex: 1;
-  height: 72px;
-  border-radius: 26px;
+  min-width: 0;
+  height: 62px;
+  border-radius: 17px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  color: #fff;
-  font-size: 13px;
-  font-weight: 700;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
   text-decoration: none;
+  transition: background .2s, color .2s;
 }
 
 .dock .tab svg {
-  width: 30px;
-  height: 30px;
+  width: 23px;
+  height: 23px;
   stroke-width: 1.8;
 }
 
 .dock .tab.active {
-  background: rgba(0, 191, 165, .2);
-  color: #00BFA5;
-}
-
-.dock .tab.active svg {
-  fill: rgba(0, 191, 165, .45);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 .nav-ava {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: #00BFA5 center/cover no-repeat;
+  width: 23px;
+  height: 23px;
+  border-radius: 8px;
+  background: var(--accent-soft);
   display: grid;
   place-items: center;
   font-style: normal;
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 800;
-  color: #fff;
+  color: var(--accent);
 }
 
 .dock .tab.active .nav-ava {
-  box-shadow: 0 0 0 2px #00BFA5;
+  background: var(--accent);
+  color: white;
 }

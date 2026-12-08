@@ -1,14 +1,36 @@
 :root {
-  --bg:#111820;
-  --panel:#1C2A36;
-  --accent:#00BFA5;
-  --muted:#9aa5b1;
+  color-scheme: light;
+  --bg: #f4f6f5;
+  --panel: #ffffff;
+  --surface: #ffffff;
+  --surface-soft: #edf2ef;
+  --text: #18231f;
+  --accent: #287b62;
+  --accent-soft: #e1f1e9;
+  --muted: #84918a;
+  --line: #e8ede9;
 }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #151b19;
+    --panel: #202925;
+    --surface: #202925;
+    --surface-soft: #29332e;
+    --text: #edf4ef;
+    --accent: #79c9a4;
+    --accent-soft: #294638;
+    --muted: #9baaa1;
+    --line: #303b35;
+  }
+}
+
 * { box-sizing:border-box; margin:0; }
 html,body {
   min-height:100%;
   background:var(--bg);
-  color:#fff;
+  color:var(--text);
   font-family:system-ui,sans-serif;
 }
 body {
@@ -29,7 +51,7 @@ body {
   border:0;
   border-radius:28px;
   background:var(--panel);
-  color:#fff;
+  color:var(--text);
   display:grid;
   place-items:center;
   z-index:2;
@@ -75,7 +97,7 @@ svg {
   z-index:60;
   display:none;
   min-width:200px;
-  background:#243a4a;
+  background:var(--surface-soft);
   border-radius:18px;
   padding:6px;
 }
@@ -86,7 +108,7 @@ svg {
   height:48px;
   border:0;
   background:none;
-  color:#fff;
+  color:var(--text);
   font-size:16px;
   text-align:left;
   padding:0 16px;
@@ -105,7 +127,7 @@ svg {
   border:0;
   border-radius:22px;
   background:var(--panel);
-  color:#fff;
+  color:var(--text);
   font-size:14px;
   font-weight:700;
   display:flex;
@@ -129,11 +151,11 @@ svg {
   height:30px;
   border:0;
   background:none;
-  color:#fff;
+  color:var(--text);
   font-size:19px;
   outline:none;
 }
-.f input::placeholder { color:#6f7c89; }
+.f input::placeholder { color:var(--muted); }
 .f label {
   display:block;
   color:var(--muted);
@@ -151,7 +173,7 @@ svg {
   border:0;
   outline:none;
   background:none;
-  color:#fff;
+  color:var(--text);
   font:inherit;
   font-size:19px;
 }
@@ -176,7 +198,7 @@ svg {
   white-space:nowrap;
 }
 .tabs button.on {
-  background:#243a4a;
+  background:var(--surface-soft);
   color:var(--accent);
 }
 .empty {
@@ -212,7 +234,7 @@ svg {
   border:0;
   border-radius:30px;
   background:var(--accent);
-  color:#102029;
+  color:#ffffff;
   font-size:20px;
   font-weight:700;
 }
@@ -221,7 +243,7 @@ svg {
   left:50%;
   bottom:190px;
   transform:translateX(-50%);
-  background:#243a4a;
+  background:var(--surface-soft);
   padding:12px 20px;
   border-radius:20px;
   opacity:0;
