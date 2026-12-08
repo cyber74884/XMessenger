@@ -36,9 +36,42 @@ public class MainActivity extends Activity {
     private Runnable poller;
 
     @Override public void onCreate(Bundle b) {
-        super.onCreate(b);
+    super.onCreate(b);
+
+    android.content.SharedPreferences prefs =
+        getSharedPreferences("xmessenger", MODE_PRIVATE);
+
+    token = prefs.getString("token", "");
+    myName = prefs.getString("username", "");
+
+    if (token.isEmpty()) {
         showPhoneWebPreview();
+        return;
     }
+
+    new Thread(() -> {
+        try {
+            JSONObject profile = request("GET", "/me", null, true);
+            myName = profile.optString("username", myName);
+
+            runOnUiThread(this::showChats);
+
+        } catch (Exception e) {
+            runOnUiThread(() -> {
+                if (e.getMessage() != null &&
+                    (e.getMessage().contains("401") ||
+                     e.getMessage().contains("Требуется вход"))) {
+
+                    prefs.edit().clear().apply();
+                    token = "";
+                    myName = "";
+                }
+
+                showPhoneWebPreview();
+            });
+        }
+    }).start();
+}
 
     private GradientDrawable shape(int color, int radius) {
         GradientDrawable d = new GradientDrawable();
@@ -93,7 +126,14 @@ public class MainActivity extends Activity {
             runOnUiThread(() -> {
                 token = authToken;
                 myName = username;
-                showChats();
+
+                 getSharedPreferences("xmessenger", MODE_PRIVATE)
+                .edit()
+                .putString("token", authToken)
+                .putString("username", username)
+                .apply();
+
+                 showChats();
             });
         }
     }
@@ -255,10 +295,16 @@ public class MainActivity extends Activity {
                 JSONObject result = request("POST", path, data, false);
                 token = result.getString("token");
                 myName = result.getJSONObject("user").getString("username");
+                getSharedPreferences("xmessenger", MODE_PRIVATE)
+               .edit()
+               .putString("token", token)
+               .putString("username", myName)
+               .apply();
                 runOnUiThread(this::showChats);
-            } catch (Exception e) {
+
+                } catch (Exception e) {
                 runOnUiThread(() -> status.setText("Ошибка: " + e.getMessage()));
-            }
+                }
         }).start();
     }
 
@@ -300,7 +346,32 @@ public class MainActivity extends Activity {
         loadChats();
         Button logout = button("Выйти");
         root.addView(logout, params(-1, 48, 0, 4));
-        logout.setOnClickListener(v -> { token = ""; myName = ""; showAuth(); });
+        logout.setOnClickListener(v -> {
+
+        token = "";
+        myName = "";
+        getSharedPreferences("xmessenger", MODE_PRIVATE)
+       .edit()
+       .clear()
+       .apply();
+    showPhoneWebPreview();
+});
+
+
+        LinearLayout nav = new LinearLayout(this);
+        nav.setGravity(Gravity.CENTER);
+        nav.setPadding(8, 6, 8, 6);
+        nav.setElevation(12);
+        nav.setBackgroundColor(Color.rgb(28, 42, 53));
+
+        Button contactsTab = button("👥\nКонтакты");
+        Button chatsTab = button("💬\nЧаты");
+        Button profileTab = button("👤\nПрофиль");
+
+        contactsTab.setTextColor(Color.WHITE);
+        chatsTab.setTextColor(Color.WHITE);
+        profileTab.setTextColor(Color.WHITE);
+
 
         LinearLayout nav = new LinearLayout(this);
         nav.setGravity(Gravity.CENTER);
