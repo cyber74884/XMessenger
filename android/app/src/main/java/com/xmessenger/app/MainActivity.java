@@ -120,9 +120,12 @@ public class MainActivity extends Activity {
     }
 
 
-
-    private class WebAppBridge {
-        @JavascriptInterface
+ private class WebAppBridge {
+     @JavascriptInterface
+public String getToken() {
+    return token == null ? "" : token;
+}
+    @JavascriptInterface
         public void registrationSuccess(String authToken, String username) {
             runOnUiThread(() -> {
                 token = authToken;
@@ -143,9 +146,51 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
-        public void openProfile() {
-            runOnUiThread(() -> showProfile());
+public void openProfile() {
+    runOnUiThread(() -> {
+        if (homeWebView != null) {
+            homeWebView.loadUrl("file:///android_asset/profile.html");
         }
+    });
+}
+
+@JavascriptInterface
+public void openSettings() {
+    runOnUiThread(() -> {
+        if (homeWebView != null) {
+            homeWebView.loadUrl("file:///android_asset/settings.html");
+        }
+    });
+}
+
+@JavascriptInterface
+public void goChats() {
+    runOnUiThread(() -> {
+        if (homeWebView != null) {
+            homeWebView.loadUrl("file:///android_asset/home.html");
+        }
+    });
+}
+
+@JavascriptInterface
+public void showToast(String message) {
+    runOnUiThread(() -> toast(message));
+}
+
+@JavascriptInterface
+public void logout() {
+    runOnUiThread(() -> {
+        stopPolling();
+        token = null;
+        myName = "";
+        getSharedPreferences("xmessenger", MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply();
+        showLogin();
+    });
+}
+
         @JavascriptInterface
         public void openChat(String username) {
             runOnUiThread(() -> MainActivity.this.openChat(username));

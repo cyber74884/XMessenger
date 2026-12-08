@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Настройки — XMessenger</title>
+<link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="top">
+    <h1>Настройки</h1>
+  </div>
+
+  <div class="card">
+    <div class="item" onclick="openProfile()">
+      <div class="symbol">👤</div>
+      <div class="description">
+        Аккаунт
+        <small>Имя и информация профиля</small>
+      </div>
+      <span>›</span>
+    </div>
+
+    <div class="item" onclick="toggleTheme()">
+      <div class="symbol">🎨</div>
+      <div class="description">
+        Оформление
+        <small>Цветовая тема приложения</small>
+      </div>
+      <span>›</span>
+    </div>
+
+    <div class="item" onclick="toggleNotifications()">
+      <div class="symbol">🔔</div>
+      <div class="description">
+        Уведомления
+        <small id="notificationState">Включены</small>
+      </div>
+      <span>›</span>
+    </div>
+
+    <div class="item" onclick="privacyInfo()">
+      <div class="symbol">🔒</div>
+      <div class="description">
+        Приватность
+        <small>Настройки конфиденциальности</small>
+      </div>
+      <span>›</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="item" onclick="clearChats()">
+      <div class="symbol">🗑</div>
+      <div class="description">
+        Очистить чаты
+        <small>Удалить локальную историю приложения</small>
+      </div>
+      <span>›</span>
+    </div>
+
+    <div class="item" onclick="logout()">
+      <div class="symbol">↪</div>
+      <div class="description">
+        Выйти из аккаунта
+        <small>Завершить текущий сеанс</small>
+      </div>
+      <span>›</span>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#9aa5b1;padding:20px">
+    XMessenger · версия 0.2.0
+  </div>
+</div>
+
+<script>
+function openProfile() {
+  if (window.Android) Android.openProfile();
+}
+
+function toggleTheme() {
+  alert('Дополнительные темы добавим позже');
+}
+
+function toggleNotifications() {
+  const el = document.getElementById('notificationState');
+  const enabled = el.textContent === 'Включены';
+  el.textContent = enabled ? 'Выключены' : 'Включены';
+}
+
+function privacyInfo() {
+  alert('Настройки приватности появятся в следующем обновлении');
+}
+
+function clearChats() {
+  if (!confirm('Очистить локальную историю чатов?')) return;
+  localStorage.removeItem('xm_chats');
+  alert('Локальная история очищена');
+}
+
+function logout() {
+  if (confirm('Выйти из аккаунта?') && window.Android) {
+    Android.logout();
+  }
+}
+</script>
+</body>
+</html>

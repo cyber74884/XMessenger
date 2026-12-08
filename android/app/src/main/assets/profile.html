@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Профиль — XMessenger</title>
+<link rel="stylesheet" href="profile.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="top">
+    <h1>Мой профиль</h1>
+  </div>
+
+  <div class="cover"></div>
+
+  <div class="profile-head">
+    <div class="avatar" id="avatar">U</div>
+    <button class="btn" onclick="editProfile()">Изменить</button>
+  </div>
+
+  <div class="profile-info">
+    <h2 id="displayName">Загрузка...</h2>
+    <p id="displayUsername">@username</p>
+  </div>
+
+  <div class="card">
+    <h3>Информация</h3>
+
+    <div class="field">
+      <label>Имя</label>
+      <input id="firstName" maxlength="40" disabled>
+    </div>
+
+    <div class="field">
+      <label>Фамилия</label>
+      <input id="lastName" maxlength="40" disabled>
+    </div>
+
+    <div class="field">
+      <label>Имя пользователя</label>
+      <input id="username" disabled>
+    </div>
+
+    <div class="field">
+      <label>О себе</label>
+      <textarea id="bio" maxlength="160" disabled></textarea>
+    </div>
+
+    <div class="field" id="saveArea" style="display:none">
+      <button class="btn" onclick="saveProfile()">Сохранить</button>
+      <button class="btn" onclick="cancelEdit()" style="background:#354653;color:white">Отмена</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="item" onclick="openSettings()">
+      <div class="symbol">⚙</div>
+      <div class="description">
+        Настройки
+        <small>Оформление, приватность и уведомления</small>
+      </div>
+      <span>›</span>
+    </div>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button onclick="goChats()">◉<br>Чаты</button>
+  <button onclick="goContacts()">♧<br>Контакты</button>
+  <button class="active">●<br>Профиль</button>
+</nav>
+
+<script>
+let originalProfile = {};
+
+async function loadProfile() {
+  try {
+    const token = window.Android ? Android.getToken() : localStorage.getItem('xm_token');
+    const response = await fetch('http://127.0.0.1:8000/me', {
+  headers: { Authorization: 'Bearer ' + token }
+});
+
+    if (!response.ok) throw new Error('Ошибка загрузки профиля');
+
+    const p = await response.json();
+    originalProfile = p;
+
+    document.getElementById('firstName').value = p.first_name || '';
+    document.getElementById('lastName').value = p.last_name || '';
+    document.getElementById('username').value = p.username || '';
+    document.getElementById('bio').value = p.bio || '';
+
+    updateDisplay(p);
+  } catch (e) {
+    document.getElementById('displayName').textContent = 'Не удалось загрузить';
+    if (window.Android) Android.showToast(e.message);
+  }
+}
+
+function updateDisplay(p) {
+  const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
+  document.getElementById('displayName').textContent = name || p.username || 'Пользователь';
+  document.getElementById('displayUsername').textContent = '@' + (p.username || 'user');
+  document.getElementById('avatar').textContent =
+    (name || p.username || 'U')[0].toUpperCase();
+}
+
+function editProfile() {
+  ['firstName', 'lastName', 'bio'].forEach(id => {
+    document.getElementById(id).disabled = false;
+  });
+  document.getElementById('saveArea').style.display = 'block';
+}
+
+function cancelEdit() {
+  document.getElementById('firstName').value = originalProfile.first_name || '';
+  document.getElementById('lastName').value = originalProfile.last_name || '';
+  document.getElementById('bio').value = originalProfile.bio || '';
+
+  ['firstName', 'lastName', 'bio'].forEach(id => {
+    document.getElementById(id).disabled = true;
+  });
+  document.getElementById('saveArea').style.display = 'none';
+}
+
+async function saveProfile() {
+  try {
+    const token = window.Android ? Android.getToken() : localStorage.getItem('xm_token');
+    const data = {
+      first_name: document.getElementById('firstName').value,
+      last_name: document.getElementById('lastName').value,
+      bio: document.getElementById('bio').value
+    };
+
+    const response = await fetch('http://127.0.0.1:8000/profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: 'Bearer ' + token
+      },
+      body: JSON.stringify(data)
+    });
+
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.detail || 'Не удалось сохранить');
+
+    originalProfile = result;
+    updateDisplay(result);
+    cancelEdit();
+    alert('Профиль сохранён');
+  } catch (e) {
+    alert(e.message);
+  }
+}
+
+function goChats() {
+  if (window.Android) Android.goChats();
+}
+
+function goContacts() {
+  if (window.Android) Android.openSearch();
+}
+
+function openSettings() {
+  if (window.Android) Android.openSettings();
+}
+
+loadProfile();
+</script>
+</body>
+</html>
