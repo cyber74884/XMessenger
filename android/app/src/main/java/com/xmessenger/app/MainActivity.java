@@ -411,7 +411,66 @@ public void logout() {
         public void openChat(String username) {
             runOnUiThread(() -> MainActivity.this.openChat(username));
         }
+@JavascriptInterface
+public void sendChatMessage(String username, String body) {
+    if (username == null || body == null ||
+            body.trim().isEmpty()) return;
 
+    if (!username.equals(chatUser)) return;
+
+    new Thread(() -> {
+        try {
+            JSONObject data = new JSONObject();
+            data.put("to_username", username);
+            data.put("body", body.trim());
+
+            request("POST", "/messages", data, true);
+
+            loadChatMessages();
+
+        } catch (Exception e) {
+            runOnUiThread(() ->
+                toast("Не отправлено: " + e.getMessage()));
+        }
+    }).start();
+}       @JavascriptInterface
+public void loadChatMessages() {
+    final String target = chatUser;
+
+    new Thread(() -> {
+        try {
+            int afterId = lastMessageId;
+
+            JSONArray arr = request(
+                "GET",
+                "/messages/" +
+                URLEncoder.encode(target, "UTF-8") +
+                "?after=" + afterId,
+                null,
+                true
+            ).getJSONArray("items");
+
+            runOnUiThread(() -> {
+                if (!target.equals(chatUser) || homeWebView == null) return;
+
+                for (int i = 0; i < arr.length(); i++) {
+                    lastMessageId = Math.max(
+                        lastMessageId,
+                        arr.optJSONObject(i).optInt("id")
+                    );
+                }
+
+                homeWebView.evaluateJavascript(
+                    "renderMessages(" + arr.toString() + ")",
+                    null
+                );
+            });
+
+        } catch (Exception e) {
+            android.util.Log.e("XMessenger", "Chat load error", e);
+        }
+    }).start();
+}
         @JavascriptInterface
         public void loadChats() {
             new Thread(() -> {
@@ -822,80 +881,32 @@ public void logout() {
         chatUser = username;
         lastMessageId = 0;
 
-        root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.rgb(16, 24, 32));
-        setContentView(root);
+        if (homeWebView == null) {
+            showChats();
+            return;
+        }
 
-        LinearLayout header = new LinearLayout(this);
-        header.setGravity(Gravity.CENTER_VERTICAL);
-        header.setPadding(12, 12, 12, 12);
-        header.setBackgroundColor(Color.rgb(28, 42, 53));
-
-        TextView back = label("‹", 34, Color.WHITE, false);
-        header.addView(back, params(35, 48, 0, 0));
-        back.setOnClickListener(v -> showChats());
-
-        TextView avatar = label("●", 27, Color.rgb(0, 191, 166), true);
-        header.addView(avatar, params(42, 48, 5, 0));
-
-        LinearLayout nameBox = new LinearLayout(this);
-        nameBox.setOrientation(LinearLayout.VERTICAL);
-        nameBox.addView(label(username, 17, Color.WHITE, true));
-        nameBox.addView(label("в сети", 12,
-                Color.rgb(180, 200, 195), false));
-        header.addView(nameBox,
-                new LinearLayout.LayoutParams(0, -2, 1));
-
-        header.addView(label("☎", 23, Color.WHITE, false),
-                params(40, 48, 5, 0));
-        header.addView(label("⋮", 26, Color.WHITE, false),
-                params(30, 48, 5, 0));
-        root.addView(header);
-
-        chatScroll = new ScrollView(this);
-        chatScroll.setFillViewport(true);
-
-        messageList = new LinearLayout(this);
-        messageList.setOrientation(LinearLayout.VERTICAL);
-        messageList.setPadding(10, 12, 10, 12);
-        chatScroll.addView(messageList);
-
-        root.addView(chatScroll,
-                new LinearLayout.LayoutParams(-1, 0, 1));
-
-        LinearLayout sendRow = new LinearLayout(this);
-        sendRow.setGravity(Gravity.CENTER_VERTICAL);
-        sendRow.setPadding(8, 5, 8, 5);
-
-        messageInput = edit("Сообщение");
-        messageInput.setSingleLine(false);
-        messageInput.setMaxLines(4);
-        messageInput.setBackground(shape(
-                Color.rgb(28, 42, 53), 40));
-
-        sendRow.addView(messageInput,
-                new LinearLayout.LayoutParams(0, -2, 1));
-
-        Button send = button("➤");
-        send.setBackground(shape(
-                Color.rgb(0, 191, 166), 50));
-        sendRow.addView(send, params(52, 52, 7, 0));
-        root.addView(sendRow);
-
-        send.setOnClickListener(v -> sendMessage());
+        homeWebView.loadUrl(
+            "file:///android_asset/chat.html?u=" +
+            android.net.Uri.encode(username)
+        );
 
         poller = new Runnable() {
             @Override
             public void run() {
-                fetchMessages();
+                if (homeWebView != null) {
+                    homeWebView.evaluateJavascript(
+                        "Android.loadChatMessages()", null
+                    );
+                }
                 handler.postDelayed(this, 1800);
             }
         };
-        handler.post(poller);
+
+        handler.postDelayed(poller, 1800);
     }
 
-private String formatMessageTime(String raw) {
+    private String formatMessageTime(String raw) {
     try {
         SimpleDateFormat input =
         new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss",
