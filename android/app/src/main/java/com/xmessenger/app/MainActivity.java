@@ -131,7 +131,7 @@ public class MainActivity extends Activity {
  private class WebAppBridge {
         @JavascriptInterface
     public void chooseAvatar() {
-        runOnUiThread(() -> {
+        runOnUiThread(() -> {toast("Android: нажатие на аватар получено");
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
             intent.setType("image/*");
             startActivityForResult(
