@@ -23,7 +23,7 @@ def init_db():
             created_at TEXT NOT NULL
         )""")
         columns = [row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()]
-        for name in ("first_name", "last_name", "bio"):
+        for name in ("first_name", "last_name", "bio", "avatar"):
             if name not in columns:
                 c.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
 
@@ -105,14 +105,15 @@ class Handler(BaseHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_json(200, {"ok": True})
 
-    def body_json(self):
+    def body_json(self, max_size=10000):
         n = int(self.headers.get("Content-Length", "0"))
-        if n > 10000:
+        if n > max_size:
             raise ValueError("Слишком большой запрос")
         raw = self.rfile.read(n) if n else b"{}"
         return json.loads(raw.decode("utf-8"))
 
     def auth_user(self):
+
         auth = self.headers.get("Authorization", "")
         if not auth.startswith("Bearer "):
             return None
@@ -120,7 +121,7 @@ class Handler(BaseHTTPRequestHandler):
         if uid is None:
             return None
         with connect() as c:
-            row = c.execute("SELECT id, username, first_name, last_name, bio FROM users WHERE id=?", (uid,)).fetchone()
+            row = c.execute("SELECT id, username, first_name, last_name, bio, avatar FROM users WHERE id=?", (uid,)).fetchone()
         return dict(row) if row else None
 
     def do_GET(self):
@@ -223,7 +224,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self):
         path = urlparse(self.path).path
         try:
-            data = self.body_json()
+            data = self.body_json(1400000 if path == "/avatar" else 10000)
         except Exception:
             return self.send_json(400, {"detail":"Некорректный JSON"})
         if path == "/request-code":
@@ -270,6 +271,34 @@ class Handler(BaseHTTPRequestHandler):
         user = self.auth_user()
         if not user:
             return self.send_json(401, {"detail":"Требуется вход"})
+
+        if path == "/avatar":
+            avatar = str(data.get("avatar", ""))
+            prefixes = (
+                "data:image/jpeg;base64,",
+                "data:image/png;base64,",
+                "data:image/webp;base64,"
+            )
+            if not avatar.startswith(prefixes):
+                return self.send_json(400, {"detail": "Поддерживаются JPG, PNG и WebP"})
+            try:
+                header, encoded = avatar.split(",", 1)
+                raw = base64.b64decode(encoded, validate=True)
+            except Exception:
+                return self.send_json(400, {"detail": "Некорректное изображение"})
+            if len(raw) > 1024 * 1024:
+                return self.send_json(413, {"detail": "Фото должно быть не больше 1 МБ"})
+            valid = (
+                (header.startswith("data:image/jpeg") and raw.startswith(b"\xff\xd8\xff"))
+                or (header.startswith("data:image/png") and raw.startswith(b"\x89PNG\r\n\x1a\n"))
+                or (header.startswith("data:image/webp") and raw.startswith(b"RIFF") and raw[8:12] == b"WEBP")
+            )
+            if not valid:
+                return self.send_json(400, {"detail": "Формат изображения не соответствует файлу"})
+            with connect() as c:
+                c.execute("UPDATE users SET avatar=? WHERE id=?", (avatar, user["id"]))
+            return self.send_json(200, {"ok": True, "avatar": avatar})
+
         if path == "/profile":
             first_name = str(data.get("first_name", "")).strip()[:40]
             last_name = str(data.get("last_name", "")).strip()[:40]
@@ -280,7 +309,7 @@ class Handler(BaseHTTPRequestHandler):
                     (first_name, last_name, bio, user["id"])
                 )
                 row = c.execute(
-                    "SELECT id, username, first_name, last_name, bio FROM users WHERE id=?",
+                    "SELECT id, username, first_name, last_name, bio, avatar FROM users WHERE id=?",
                     (user["id"],)
                 ).fetchone()
             return self.send_json(200, dict(row))

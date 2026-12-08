@@ -140,13 +140,30 @@ async function loadProfile() {
   }
 }
 
-function updateDisplay(p) {
   const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
   const display = name || p.username || 'Пользователь';
 
   document.getElementById('title').textContent = display;
   document.getElementById('avatarLetter').textContent =
     display.charAt(0).toUpperCase();
+}function updateDisplay(p) {
+  const name = [p.first_name, p.last_name].filter(Boolean).join(' ');
+  const display = name || p.username || 'Пользователь';
+
+  document.getElementById('title').textContent = display;
+
+  const ava = document.getElementById('ava');
+  const letter = document.getElementById('avatarLetter');
+
+  letter.textContent = display.charAt(0).toUpperCase();
+
+  if (p.avatar) {
+    ava.style.backgroundImage = 'url("' + p.avatar + '")';
+    letter.style.display = 'none';
+  } else {
+    ava.style.backgroundImage = '';
+    letter.style.display = '';
+  }
 }
 
 function editProfile() {
@@ -256,6 +273,40 @@ document.addEventListener('click', e => {
   }
 });
 
+document.getElementById('ava').onclick = () => {
+  if (window.Android && Android.chooseAvatar) {
+    Android.chooseAvatar();
+  } else {
+    notify('Галерея недоступна');
+  }
+};
+
+window.onAvatarPicked = async function(dataUrl) {
+  try {
+    notify('Загружаем фотографию...');
+
+    const response = await fetch('http://127.0.0.1:8000/avatar', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer ' + getToken()
+      },
+      body: JSON.stringify({ avatar: dataUrl })
+    });
+
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.detail || 'Ошибка загрузки');
+    }
+
+    originalProfile.avatar = result.avatar;
+    updateDisplay(originalProfile);
+    notify('Фотография профиля обновлена');
+  } catch (e) {
+    notify(e.message);
+  }
+};
 loadProfile();
 </script>
 

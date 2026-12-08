@@ -1,6 +1,11 @@
 package com.xmessenger.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.util.Base64;
 import android.os.Bundle;
 import android.os.Handler;
 import android.graphics.Color;
@@ -124,7 +129,18 @@ public class MainActivity extends Activity {
 
 
  private class WebAppBridge {
-    @JavascriptInterface
+        @JavascriptInterface
+    public void chooseAvatar() {
+        runOnUiThread(() -> {
+            Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
+            intent.setType("image/*");
+            startActivityForResult(
+                Intent.createChooser(intent, "Выберите фото"),
+                412
+            );
+        });
+    }
+   @JavascriptInterface
     public void addAccount() {
         runOnUiThread(() -> showAuth());
     }
@@ -816,6 +832,81 @@ public void logout() {
 
     private void toast(String s) {
         Toast.makeText(this, s, Toast.LENGTH_LONG).show();
+    }
+         @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+
+        if (requestCode != 412 || resultCode != RESULT_OK || data == null) {
+            return;
+        }
+
+        Uri uri = data.getData();
+        if (uri == null) return;
+
+        try {
+            Bitmap bitmap;
+
+            try (InputStream input = getContentResolver().openInputStream(uri)) {
+                bitmap = BitmapFactory.decodeStream(input);
+            }
+
+            if (bitmap == null) {
+                toast("Не удалось открыть фотографию");
+                return;
+            }
+
+            int maxSize = 1024;
+            float scale = Math.min(
+                1f,
+                (float) maxSize / Math.max(bitmap.getWidth(), bitmap.getHeight())
+            );
+
+            if (scale < 1f) {
+                Bitmap resized = Bitmap.createScaledBitmap(
+                    bitmap,
+                    Math.round(bitmap.getWidth() * scale),
+                    Math.round(bitmap.getHeight() * scale),
+                    true
+                );
+                bitmap.recycle();
+                bitmap = resized;
+            }
+
+            ByteArrayOutputStream output = new ByteArrayOutputStream();
+            int quality = 85;
+
+            do {
+                output.reset();
+                bitmap.compress(Bitmap.CompressFormat.JPEG, quality, output);
+                quality -= 10;
+            } while (output.size() > 950 * 1024 && quality >= 35);
+
+            bitmap.recycle();
+
+            if (output.size() > 1024 * 1024) {
+                toast("Фото слишком большое");
+                return;
+            }
+
+            String encoded = Base64.encodeToString(
+                output.toByteArray(),
+                Base64.NO_WRAP
+            );
+
+            String imageData = "data:image/jpeg;base64," + encoded;
+
+            if (homeWebView != null) {
+                homeWebView.evaluateJavascript(
+                    "window.onAvatarPicked && window.onAvatarPicked("
+                        + JSONObject.quote(imageData) + ")",
+                    null
+                );
+            }
+
+        } catch (Exception e) {
+            toast("Ошибка фотографии: " + e.getMessage());
+        }
     }
 
     @Override protected void onDestroy() {
