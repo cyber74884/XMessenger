@@ -1,0 +1,11 @@
+*.jks
+*.keystore
+*.db
+*.db-shm
+*.db-wal
+*.bak
+*.bak-*
+__pycache__/
+*.pyc
+.gradle/
+build/

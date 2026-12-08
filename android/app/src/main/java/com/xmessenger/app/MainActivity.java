@@ -1,6 +1,18 @@
 package com.xmessenger.app;
 
 import android.app.Activity;
+import android.os.CancellationSignal;
+
+import androidx.credentials.exceptions.GetCredentialException;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.CustomCredential;
+import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import java.util.concurrent.Executor;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Bitmap;
@@ -127,9 +139,120 @@ public class MainActivity extends Activity {
         root.addView(heading);
     }
 
+ private static final String GOOGLE_WEB_CLIENT_ID =
+        "338896934198-bfcgg6gvdusptm2bm8la1srsgp71miat.apps.googleusercontent.com";
 
- private class WebAppBridge {
-        @JavascriptInterface
+private void startGoogleSignIn() {
+    CredentialManager credentialManager = CredentialManager.create(this);
+
+    GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
+            .setServerClientId(GOOGLE_WEB_CLIENT_ID)
+            .setFilterByAuthorizedAccounts(false)
+            .setAutoSelectEnabled(false)
+            .build();
+
+    GetCredentialRequest request = new GetCredentialRequest.Builder()
+            .addCredentialOption(googleIdOption)
+            .build();
+
+    credentialManager.getCredentialAsync(
+            this,
+            request,
+            new CancellationSignal(),
+            getMainExecutor(),
+            new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+                @Override
+                public void onResult(GetCredentialResponse response) {
+                    try {
+                        Credential credential = response.getCredential();
+
+                        if (credential instanceof CustomCredential &&
+                                GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL
+                                        .equals(((CustomCredential) credential).getType())) {
+
+                            GoogleIdTokenCredential googleCredential =
+                                    GoogleIdTokenCredential.createFrom(
+                                            ((CustomCredential) credential).getData()
+                                    );
+
+                            sendGoogleTokenToServer(googleCredential.getIdToken());
+                        } else {
+                            toast("Не удалось получить Google-аккаунт");
+                        }
+                    } catch (Exception e) {
+                        toast("Ошибка Google-входа: " + e.getMessage());
+                    }
+                }
+
+                @Override
+                public void onError(GetCredentialException e) {
+                    toast("Google-вход: " + e.getMessage());
+                }
+            }
+    );
+}
+
+private void sendGoogleTokenToServer(String googleToken) {
+    new Thread(() -> {
+        HttpURLConnection conn = null;
+
+        try {
+            URL url = new URL(SERVER + "/auth/google");
+            conn = (HttpURLConnection) url.openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(15000);
+            conn.setReadTimeout(15000);
+            conn.setRequestProperty("Content-Type", "application/json");
+
+            JSONObject body = new JSONObject();
+            body.put("id_token", googleToken);
+
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+            }
+
+            int status = conn.getResponseCode();
+            InputStream stream = status >= 200 && status < 300
+                    ? conn.getInputStream() : conn.getErrorStream();
+
+            ByteArrayOutputStream buffer = new ByteArrayOutputStream();
+            byte[] chunk = new byte[4096];
+            int count;
+
+            while ((count = stream.read(chunk)) != -1) {
+                buffer.write(chunk, 0, count);
+            }
+
+            JSONObject result = new JSONObject(buffer.toString("UTF-8"));
+
+            if (status >= 200 && status < 300) {
+                String appToken = result.getString("token");
+                String username = result.getJSONObject("user").getString("username");
+
+                runOnUiThread(() ->
+                        new WebAppBridge().registrationSuccess(appToken, username)
+                );
+            } else {
+                String error = result.optString("detail", "Ошибка входа");
+                runOnUiThread(() -> toast(error));
+            }
+
+        } catch (Exception e) {
+            runOnUiThread(() -> toast("Ошибка соединения: " + e.getMessage()));
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }).start();
+}
+
+private class WebAppBridge {
+    @JavascriptInterface
+    public void signInWithGoogle() {
+        runOnUiThread(() -> startGoogleSignIn());
+    }
+
+    @JavascriptInterface
     public void chooseAvatar() {
         runOnUiThread(() -> {toast("Android: нажатие на аватар получено");
             Intent intent = new Intent(Intent.ACTION_GET_CONTENT);

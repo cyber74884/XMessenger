@@ -2,6 +2,8 @@
 # X Messenger MVP server — standard library only (Termux/Android friendly)
 import os, json, sqlite3, base64, hashlib, hmac, secrets, time
 from datetime import datetime, timezone
+import urllib.request
+import urllib.parse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
 
@@ -22,13 +24,22 @@ def init_db():
             password_hash TEXT NOT NULL,
             created_at TEXT NOT NULL
         )""")
+
         columns = [row["name"] for row in c.execute("PRAGMA table_info(users)").fetchall()]
+
         for name in ("first_name", "last_name", "bio", "avatar"):
             if name not in columns:
                 c.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT NOT NULL DEFAULT ''")
 
+        for name in ("google_sub", "google_email"):
+            if name not in columns:
+                c.execute(f"ALTER TABLE users ADD COLUMN {name} TEXT")
+
+        c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_google_sub ON users(google_sub) WHERE google_sub IS NOT NULL")
+
         if "phone" not in columns:
             c.execute("ALTER TABLE users ADD COLUMN phone TEXT")
+
         c.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_phone ON users(phone) WHERE phone IS NOT NULL")
 
         c.execute("""CREATE TABLE IF NOT EXISTS messages (
@@ -38,19 +49,21 @@ def init_db():
             body TEXT NOT NULL,
             created_at TEXT NOT NULL
         )""")
-        
+
         c.execute("""CREATE TABLE IF NOT EXISTS phone_codes (
             phone TEXT PRIMARY KEY,
             code_hash TEXT NOT NULL,
             expires_at INTEGER NOT NULL,
             attempts INTEGER NOT NULL DEFAULT 0
         )""")
+
         c.execute("""CREATE TABLE IF NOT EXISTS verified_phones (
             phone TEXT PRIMARY KEY,
             expires_at INTEGER NOT NULL
         )""")
+
 init_db()
-        
+
 def b64e(b):
     return base64.urlsafe_b64encode(b).rstrip(b"=").decode()
 
@@ -69,10 +82,37 @@ def verify_password(password, stored):
     except Exception:
         return False
 
+GOOGLE_WEB_CLIENT_ID = "338896934198-bfcgg6gvdusptm2bm8la1srsgp71miat.apps.googleusercontent.com"
+
 def make_token(uid):
     payload = b64e(json.dumps({"sub": int(uid), "exp": int(time.time()) + TOKEN_SECONDS}, separators=(",", ":")).encode())
     sig = b64e(hmac.new(SECRET.encode(), payload.encode(), hashlib.sha256).digest())
     return payload + "." + sig
+
+def verify_google_token(id_token):
+    url = "https://oauth2.googleapis.com/tokeninfo"
+    params = urllib.parse.urlencode({"id_token": id_token})
+    request = urllib.request.Request(url + "?" + params)
+
+    with urllib.request.urlopen(request, timeout=15) as response:
+        info = json.loads(response.read().decode("utf-8"))
+
+    if info.get("aud") != GOOGLE_WEB_CLIENT_ID:
+        raise ValueError("Неверный Google Client ID")
+
+    if info.get("iss") not in ("accounts.google.com", "https://accounts.google.com"):
+        raise ValueError("Недействительный издатель токена")
+
+    if info.get("email_verified") not in (True, "true"):
+        raise ValueError("Google email не подтверждён")
+
+    if int(info.get("exp", "0")) < int(time.time()):
+        raise ValueError("Срок Google-токена истёк")
+
+    if not info.get("sub") or not info.get("email"):
+        raise ValueError("В Google-токене отсутствуют данные аккаунта")
+
+    return info
 
 def read_token(token):
     try:
@@ -223,6 +263,67 @@ class Handler(BaseHTTPRequestHandler):
         return self.send_json(200, {"ok": True, "verified": True})
     def do_POST(self):
         path = urlparse(self.path).path
+        if urlparse(self.path).path == "/auth/google":
+            try:
+                data = self.body_json()
+                info = verify_google_token(str(data.get("id_token", "")))
+
+                google_sub = info["sub"]
+                email = info["email"].strip().lower()
+
+                with connect() as c:
+                    row = c.execute(
+                        "SELECT id, username FROM users WHERE google_sub=?",
+                        (google_sub,)
+                    ).fetchone()
+
+                    if not row:
+                        base = email.split("@")[0].lower()
+                        base = "".join(ch for ch in base if ch.isalnum() or ch == "_")
+                        base = (base[:16] or "google_user")
+
+                        username = base
+                        while c.execute(
+                            "SELECT id FROM users WHERE username=?",
+                            (username,)
+                        ).fetchone():
+                            username = base[:16] + "_" + secrets.token_hex(3)
+
+                        now = datetime.now(timezone.utc).isoformat()
+                        cur = c.execute(
+                            """INSERT INTO users
+                            (username, password_hash, created_at, first_name,
+                             last_name, google_sub, google_email)
+                            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                            (
+                                username,
+                                hash_password(secrets.token_urlsafe(32)),
+                                now,
+                                info.get("given_name", "")[:40],
+                                info.get("family_name", "")[:40],
+                                google_sub,
+                                email
+                            )
+                        )
+                        uid = cur.lastrowid
+                    else:
+                        uid = row["id"]
+                        username = row["username"]
+                        c.execute(
+                            "UPDATE users SET google_email=? WHERE id=?",
+                            (email, uid)
+                        )
+
+                return self.send_json(200, {
+                    "token": make_token(uid),
+                    "user": {"id": uid, "username": username}
+                })
+
+            except Exception as e:
+                print("Google auth error:", str(e))
+                return self.send_json(401, {
+                    "detail": "Не удалось войти через Google. Проверьте аккаунт и соединение."
+                })
         try:
             data = self.body_json(1400000 if path == "/avatar" else 10000)
         except Exception:
