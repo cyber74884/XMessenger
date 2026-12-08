@@ -373,19 +373,8 @@ public class MainActivity extends Activity {
         profileTab.setTextColor(Color.WHITE);
 
 
-        LinearLayout nav = new LinearLayout(this);
-        nav.setGravity(Gravity.CENTER);
-        nav.setPadding(8, 6, 8, 6);
-        nav.setElevation(12);
-        nav.setBackgroundColor(Color.rgb(28, 42, 53));
 
-        Button contactsTab = button("👥\nКонтакты");
-        Button chatsTab = button("💬\nЧаты");
-        Button profileTab = button("👤\nПрофиль");
 
-        contactsTab.setTextColor(Color.WHITE);
-        chatsTab.setTextColor(Color.WHITE);
-        profileTab.setTextColor(Color.WHITE);
 
         nav.addView(contactsTab, new LinearLayout.LayoutParams(0, 64, 1));
         nav.addView(chatsTab, new LinearLayout.LayoutParams(0, 64, 1));
