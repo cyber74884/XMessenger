@@ -40,7 +40,8 @@ public class MainActivity extends Activity {
     super.onCreate(b);
 
     android.content.SharedPreferences prefs =
-        getSharedPreferences("xmessenger", MODE_PRIVATE);
+        saveAccount(token, myName);
+     saveAccount(token, myName);
 
     token = prefs.getString("token", "");
     myName = prefs.getString("username", "");
@@ -63,7 +64,10 @@ public class MainActivity extends Activity {
                     (e.getMessage().contains("401") ||
                      e.getMessage().contains("Требуется вход"))) {
 
-                    prefs.edit().clear().apply();
+                    prefs.edit()
+                        .remove("token")
+                        .remove("username")
+                        .apply();
                     token = "";
                     myName = "";
                 }
@@ -121,21 +125,86 @@ public class MainActivity extends Activity {
 
 
  private class WebAppBridge {
-     @JavascriptInterface
-public String getToken() {
-    return token == null ? "" : token;
-}
     @JavascriptInterface
+    public void addAccount() {
+        runOnUiThread(() -> showAuth());
+    }
+
+    @JavascriptInterface
+    public String getToken() {
+        return token == null ? "" : token;
+    }
+
+    @JavascriptInterface
+    public String getCurrentUsername() {
+        return myName == null ? "" : myName;
+    }
+
+    @JavascriptInterface
+    public String getAccounts() {
+        try {
+            JSONArray stored = new JSONArray(
+                getSharedPreferences("xmessenger", MODE_PRIVATE)
+                    .getString("accounts", "[]")
+            );
+
+            JSONArray result = new JSONArray();
+
+            for (int i = 0; i < stored.length(); i++) {
+                JSONObject account = stored.getJSONObject(i);
+                JSONObject safeAccount = new JSONObject();
+                safeAccount.put("username", account.optString("username"));
+                result.put(safeAccount);
+            }
+
+            return result.toString();
+        } catch (Exception e) {
+            android.util.Log.e("XMessenger", "Get accounts error", e);
+            return "[]";
+        }
+    }
+
+    @JavascriptInterface
+    public void switchAccount(String username) {
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("xmessenger", MODE_PRIVATE);
+
+        try {
+            JSONArray accounts = new JSONArray(
+                prefs.getString("accounts", "[]")
+            );
+
+            for (int i = 0; i < accounts.length(); i++) {
+                JSONObject account = accounts.getJSONObject(i);
+
+                if (account.optString("username").equals(username)) {
+                    token = account.getString("token");
+                    myName = username;
+
+                    prefs.edit()
+                        .putString("token", token)
+                        .putString("username", myName)
+                        .apply();
+
+                    runOnUiThread(() -> {
+                        stopPolling();
+                        showChats();
+                    });
+                    return;
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.e("XMessenger", "Switch account error", e);
+        }
+    }
+
+@JavascriptInterface
         public void registrationSuccess(String authToken, String username) {
             runOnUiThread(() -> {
                 token = authToken;
                 myName = username;
 
-                 getSharedPreferences("xmessenger", MODE_PRIVATE)
-                .edit()
-                .putString("token", authToken)
-                .putString("username", username)
-                .apply();
+                 saveAccount(authToken, username);
 
                  showChats();
             });
@@ -185,7 +254,8 @@ public void logout() {
         myName = "";
         getSharedPreferences("xmessenger", MODE_PRIVATE)
             .edit()
-            .clear()
+            .remove("token")
+            .remove("username")
             .apply();
         showLogin();
     });
@@ -256,7 +326,7 @@ public void logout() {
 
         Button start = button("Начать");
         root.addView(start, params(-1, 56, 0, 12));
-        start.setOnClickListener(v -> showPhoneRegistration());
+        start.setOnClickListener(v -> showPhoneWebPreview());
 
         Button login = button("У меня уже есть аккаунт");
         login.setBackground(shape(PANEL, 18));
@@ -374,11 +444,7 @@ public void logout() {
                 JSONObject result = request("POST", path, data, false);
                 token = result.getString("token");
                 myName = result.getJSONObject("user").getString("username");
-                getSharedPreferences("xmessenger", MODE_PRIVATE)
-               .edit()
-               .putString("token", token)
-               .putString("username", myName)
-               .apply();
+                saveAccount(token, myName);
                 runOnUiThread(this::showChats);
 
                 } catch (Exception e) {
@@ -387,7 +453,44 @@ public void logout() {
         }).start();
     }
 
-    private JSONObject request(String method, String path, JSONObject body, boolean auth) throws Exception {
+   private void saveAccount(String authToken, String username) {
+    try {
+        android.content.SharedPreferences prefs =
+            getSharedPreferences("xmessenger", MODE_PRIVATE);
+
+        JSONArray accounts = new JSONArray(
+            prefs.getString("accounts", "[]")
+        );
+
+        JSONObject updated = new JSONObject();
+        updated.put("username", username);
+        updated.put("token", authToken);
+
+        boolean found = false;
+
+        for (int i = 0; i < accounts.length(); i++) {
+            JSONObject account = accounts.getJSONObject(i);
+
+            if (account.optString("username").equals(username)) {
+                accounts.put(i, updated);
+                found = true;
+                break;
+            }
+        }
+
+        if (!found) accounts.put(updated);
+
+        prefs.edit()
+            .putString("accounts", accounts.toString())
+            .putString("token", authToken)
+            .putString("username", username)
+            .apply();
+
+    } catch (Exception e) {
+        android.util.Log.e("XMessenger", "Save account error", e);
+    }
+}
+ private JSONObject request(String method, String path, JSONObject body, boolean auth) throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(SERVER + path).openConnection();
         c.setRequestMethod(method); c.setConnectTimeout(7000); c.setReadTimeout(7000);
         if (auth) c.setRequestProperty("Authorization", "Bearer " + token);

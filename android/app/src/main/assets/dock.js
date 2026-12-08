@@ -11,12 +11,12 @@ const current = PAGES.findIndex(p =>
 
 function avatarHTML() {
   const name = window.Android
-    ? Android.getToken()
+    ? Android.getCurrentUsername()
     : '';
 
-  return '<i class="nav-ava">' +
-    (name ? 'X' : '?') +
-    '</i>';
+  const letter = name ? name.charAt(0).toUpperCase() : '?';
+
+  return '<i class="nav-ava">' + letter + '</i>';
 }
 
 document.querySelectorAll('.dock').forEach(d => d.remove());
@@ -42,6 +42,38 @@ PAGES.forEach((p, index) => {
 });
 
 document.body.appendChild(dock);
+
+// Меню аккаунтов по нажатию на профиль
+const profileTab = dock.querySelector('.tab:last-child');
+let accountPressTimer = null;
+let accountLongPressed = false;
+
+profileTab.addEventListener('pointerdown', () => {
+  accountLongPressed = false;
+  accountPressTimer = setTimeout(() => {
+    accountLongPressed = true;
+    if (typeof openAccountsMenu === 'function') {
+      openAccountsMenu();
+    }
+  }, 500);
+});
+
+['pointerup', 'pointerleave', 'pointercancel'].forEach(eventName => {
+  profileTab.addEventListener(eventName, () => {
+    clearTimeout(accountPressTimer);
+  });
+});
+
+profileTab.addEventListener('click', event => {
+  if (accountLongPressed || current === 3) {
+    event.preventDefault();
+    accountLongPressed = false;
+    if (typeof openAccountsMenu === 'function') {
+      openAccountsMenu();
+    }
+  }
+});
+
 
 // Свайпы между разделами
 let touchStartX = 0;

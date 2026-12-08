@@ -1,0 +1,82 @@
+#accounts-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(0, 0, 0, .65);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 16px;
+}
+
+.accounts-panel {
+  width: 100%;
+  max-width: 420px;
+  background: #1C2A36;
+  border-radius: 24px;
+  padding: 22px 16px;
+  box-shadow: 0 10px 40px #0008;
+  color: white;
+}
+
+.accounts-title {
+  font-size: 21px;
+  font-weight: 700;
+  margin-bottom: 18px;
+}
+
+.account-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 8px;
+  border: 0;
+  border-radius: 16px;
+  background: #263746;
+  color: white;
+  font-size: 16px;
+  text-align: left;
+}
+
+.account-item span:nth-child(2) {
+  flex: 1;
+}
+
+.account-item span:last-child {
+  color: #00BFA5;
+  font-size: 20px;
+}
+
+.account-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #00BFA5;
+  color: #102029;
+  font-weight: 700;
+}
+
+#add-account,
+#close-accounts {
+  width: 100%;
+  padding: 14px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+#add-account {
+  background: #00BFA5;
+  color: #102029;
+}
+
+#close-accounts {
+  background: #263746;
+  color: white;
+}
