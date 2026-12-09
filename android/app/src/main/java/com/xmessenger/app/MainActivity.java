@@ -346,13 +346,23 @@ private class WebAppBridge {
 
 @JavascriptInterface
         public void registrationSuccess(String authToken, String username) {
+            if (authToken == null || authToken.length() > 2048 ||
+                !authToken.matches("[A-Za-z0-9._-]+")) {
+                runOnUiThread(() -> toast("Некорректный токен авторизации"));
+                return;
+            }
+
+            if (username == null ||
+                !username.matches("[A-Za-z0-9_]{3,24}")) {
+                runOnUiThread(() -> toast("Некорректное имя пользователя"));
+                return;
+            }
+
             runOnUiThread(() -> {
                 token = authToken;
                 myName = username;
-
-                 saveAccount(authToken, username);
-
-                 showChats();
+                saveAccount(authToken, username);
+                showChats();
             });
         }
         @JavascriptInterface
@@ -500,7 +510,6 @@ public void loadChatMessages() {
         web.getSettings().setJavaScriptEnabled(true);
         web.addJavascriptInterface(new WebAppBridge(), "Android");
         web.getSettings().setDomStorageEnabled(true);
-        web.getSettings().setAllowUniversalAccessFromFileURLs(true);
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
         Button back = button("Назад к старому входу");

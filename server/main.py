@@ -8,9 +8,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs, unquote
 
 DB = os.getenv("XM_DB", "xmessenger.db")
-SECRET = os.getenv("XM_SECRET", "CHANGE_THIS_DEVELOPMENT_SECRET_BEFORE_PUBLIC_DEPLOYMENT")
+SECRET = os.getenv("XM_SECRET") or open(os.path.expanduser("~/.xmessenger_secret")).read().strip()
 TOKEN_SECONDS = 72 * 3600
 CODE_SECONDS = 300
+
+LOGIN_MAX_ATTEMPTS = 5
+LOGIN_WINDOW_SECONDS = 300
+login_attempts = {}
+
 def connect():
     c = sqlite3.connect(DB)
     c.row_factory = sqlite3.Row
@@ -127,6 +132,24 @@ def read_token(token):
     except Exception:
         return None
 
+def login_rate_limited(ip):
+    now = time.time()
+    attempts = [t for t in login_attempts.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+    login_attempts[ip] = attempts
+    return len(attempts) >= LOGIN_MAX_ATTEMPTS
+
+
+def record_login_failure(ip):
+    now = time.time()
+    attempts = [t for t in login_attempts.get(ip, []) if now - t < LOGIN_WINDOW_SECONDS]
+    attempts.append(now)
+    login_attempts[ip] = attempts
+
+
+def clear_login_failures(ip):
+    login_attempts.pop(ip, None)
+
+
 class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):
         print("%s - %s" % (self.address_string(), fmt % args))
@@ -146,11 +169,19 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json(200, {"ok": True})
 
     def body_json(self, max_size=10000):
-        n = int(self.headers.get("Content-Length", "0"))
-        if n > max_size:
-            raise ValueError("Слишком большой запрос")
-        raw = self.rfile.read(n) if n else b"{}"
-        return json.loads(raw.decode("utf-8"))
+        length = self.headers.get("Content-Length")
+        if length is None or not length.isdigit():
+            raise ValueError("Некорректный размер запроса")
+        n = int(length)
+        if n <= 0 or n > max_size:
+            raise ValueError("Недопустимый размер запроса")
+        raw = self.rfile.read(n)
+        if len(raw) != n:
+            raise ValueError("Неполный запрос")
+        data = json.loads(raw.decode("utf-8"))
+        if not isinstance(data, dict):
+            raise ValueError("Ожидается JSON-объект")
+        return data
 
     def auth_user(self):
 
@@ -214,11 +245,19 @@ class Handler(BaseHTTPRequestHandler):
         if len(digits) < 10 or len(digits) > 15:
             return self.send_json(400, {"detail": "Неверный номер телефона"})
 
-        code = f"{secrets.randbelow(100000):05d}"
-        code_hash = hashlib.sha256(code.encode()).hexdigest()
-        expires = int(time.time()) + CODE_SECONDS
-
         with connect() as c:
+            existing = c.execute(
+                "SELECT expires_at FROM phone_codes WHERE phone=?",
+                (digits,)
+            ).fetchone()
+
+            if existing and existing["expires_at"] > int(time.time()):
+                return self.send_json(429, {"detail": "Код уже отправлен. Повторите запрос через 5 минут"})
+
+            code = f"{secrets.randbelow(100000):05d}"
+            code_hash = hashlib.sha256(code.encode()).hexdigest()
+            expires = int(time.time()) + CODE_SECONDS
+
             c.execute(
                 "INSERT OR REPLACE INTO phone_codes(phone, code_hash, expires_at, attempts) VALUES(?,?,?,0)",
                 (digits, code_hash, expires)
@@ -226,7 +265,6 @@ class Handler(BaseHTTPRequestHandler):
 
         print(f"Код XMessenger для +{digits}: {code}", flush=True)
         return self.send_json(200, {"ok": True, "detail": "Код создан"})
-
 
     def verify_code(self, data):
         phone = str(data.get("phone", "")).strip()
@@ -334,6 +372,9 @@ class Handler(BaseHTTPRequestHandler):
         if path == "/verify-code":
             return self.verify_code(data)
         if path in ("/register", "/login"):
+            ip = self.client_address[0]
+            if path == "/login" and login_rate_limited(ip):
+                return self.send_json(429, {"detail": "Слишком много попыток входа. Повторите через 5 минут"})
             username = str(data.get("username", "")).strip().lower()
             password = str(data.get("password", ""))
             if len(username) < 3 or len(username) > 24 or not all(ch.isalnum() or ch == "_" for ch in username):
@@ -366,7 +407,9 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     row = c.execute("SELECT id,password_hash FROM users WHERE username=?", (username,)).fetchone()
                     if not row or not verify_password(password, row["password_hash"]):
+                        record_login_failure(ip)
                         return self.send_json(401, {"detail":"Неверное имя пользователя или пароль"})
+                    clear_login_failures(ip)
                     uid = row["id"]
             return self.send_json(200, {"token":make_token(uid), "user":{"id":uid,"username":username}})
         user = self.auth_user()
