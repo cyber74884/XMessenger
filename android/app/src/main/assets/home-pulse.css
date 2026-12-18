@@ -1,0 +1,131 @@
+:root {
+  color-scheme: dark;
+  --bg: #08090b;
+  --surface: #14171b;
+  --surface-soft: #22262c;
+  --text: #f1f3f5;
+  --muted: #9299a3;
+  --accent: #d9dee5;
+  --accent-soft: #30353c;
+  --line: #292e35;
+}
+
+html, body {
+  background: #08090b !important;
+  color: var(--text) !important;
+}
+
+.page {
+  padding: calc(25px + env(safe-area-inset-top)) 18px 130px !important;
+  max-width: 600px;
+  margin: auto;
+}
+
+.top {
+  margin-bottom: 34px !important;
+}
+
+.logo {
+  background: linear-gradient(145deg, #f0f2f5, #777f89) !important;
+  color: #101215 !important;
+  border: 1px solid #ffffff55;
+  border-radius: 16px !important;
+  box-shadow: 0 8px 28px #cbd2dc22 !important;
+}
+
+.brand {
+  color: #f4f5f7;
+  letter-spacing: 1.5px;
+}
+
+.subtitle {
+  color: #858d98 !important;
+}
+
+.avatar {
+  background: #191d22 !important;
+  border: 1px solid #343a43;
+  color: #d9dee5 !important;
+}
+
+.switch {
+  background: #121519 !important;
+  border: 1px solid #292e35;
+  border-radius: 16px !important;
+}
+
+.switch button {
+  color: #9299a3 !important;
+}
+
+.switch button.active {
+  background: linear-gradient(145deg, #dce1e8, #929aa5) !important;
+  color: #101215 !important;
+  box-shadow: 0 3px 12px #0008;
+}
+
+.section {
+  color: #e9edf2;
+  letter-spacing: -.5px;
+  margin-bottom: 17px !important;
+}
+
+.chat {
+  background: linear-gradient(145deg, #181b20, #111316) !important;
+  border: 1px solid #292e35 !important;
+  border-radius: 20px !important;
+  padding: 15px !important;
+  box-shadow: 0 8px 24px #0004;
+  margin-bottom: 10px !important;
+}
+
+.chat:active {
+  background: #20242a !important;
+}
+
+.chat-avatar {
+  background: linear-gradient(145deg, #414852, #20242a) !important;
+  color: #f0f2f5 !important;
+  border: 1px solid #555d68;
+  border-radius: 17px !important;
+}
+
+.chat-name {
+  color: #f1f3f5 !important;
+}
+
+.chat-last, .chat-time {
+  color: #9299a3 !important;
+}
+
+.empty {
+  color: #858d98 !important;
+  background: #111417;
+  border: 1px dashed #343a43;
+  border-radius: 22px;
+  margin-top: 12px;
+}
+
+.fab {
+  background: linear-gradient(145deg, #e8ebef, #929aa5) !important;
+  color: #101215 !important;
+  border: 1px solid #ffffff66;
+  border-radius: 20px !important;
+  box-shadow: 0 8px 28px #cbd2dc30 !important;
+}
+
+.dock {
+  background: #14171b !important;
+  border: 1px solid #30353c !important;
+  box-shadow: 0 12px 40px #000a !important;
+  backdrop-filter: blur(20px);
+}
+
+.dock .tab.active {
+  background: #30353c !important;
+  color: #f1f3f5 !important;
+}
+
+.dock .tab {
+  color: #858d98 !important;
+}

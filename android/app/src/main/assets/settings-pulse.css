@@ -1,0 +1,136 @@
+:root {
+  color-scheme: dark;
+  --bg: #08090b;
+  --panel: #121417;
+  --surface: #171a1e;
+  --surface-soft: #22262c;
+  --text: #f1f3f5;
+  --muted: #9299a3;
+  --accent: #d9dee5;
+  --accent-soft: #30353c;
+  --line: #292e35;
+}
+
+html, body {
+  background: var(--bg) !important;
+  color: var(--text) !important;
+}
+
+body {
+  padding: calc(20px + env(safe-area-inset-top)) 18px 130px;
+  font-family: system-ui, sans-serif;
+}
+
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  animation: pulseEnter .55s ease both;
+}
+
+.top {
+  padding: 18px 4px 28px;
+}
+
+.top h1 {
+  font-size: 32px;
+  font-weight: 750;
+  letter-spacing: -1.2px;
+}
+
+.top h1::after {
+  content: "PULSE";
+  display: block;
+  margin-top: 7px;
+  color: #858c96;
+  font-size: 10px;
+  letter-spacing: 5px;
+  font-weight: 700;
+}
+
+.card {
+  background: linear-gradient(145deg, #171a1f, #101215) !important;
+  border: 1px solid #292e35;
+  border-radius: 22px;
+  padding: 7px 16px;
+  margin-bottom: 17px;
+  box-shadow: 0 12px 32px #0005;
+}
+
+.item {
+  min-height: 76px;
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  border-bottom: 1px solid #ffffff0b;
+  cursor: pointer;
+  transition: background .2s, transform .2s;
+}
+
+.item:last-child {
+  border-bottom: 0;
+}
+
+.item:active {
+  background: #ffffff0a;
+  transform: scale(.985);
+}
+
+.symbol {
+  width: 43px;
+  height: 43px;
+  flex: 0 0 43px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  background: linear-gradient(145deg, #353a42, #20242a) !important;
+  color: #e5e9ee;
+  font-size: 19px;
+  filter: grayscale(1);
+}
+
+.description {
+  flex: 1;
+  color: #f1f3f5;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.description small {
+  display: block;
+  margin-top: 5px;
+  color: #9299a3;
+  font-size: 12px;
+  font-weight: 450;
+}
+
+.item > span {
+  color: #737b86;
+  font-size: 25px;
+}
+
+.page > div:last-child {
+  color: #666e78 !important;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.dock {
+  background: #14171b !important;
+  border: 1px solid #30353c !important;
+  box-shadow: 0 12px 40px #000a !important;
+  backdrop-filter: blur(20px);
+}
+
+.dock .tab.active {
+  background: #30353c !important;
+  color: #f1f3f5 !important;
+}
+
+.dock .tab {
+  color: #858d98;
+}
+
+@keyframes pulseEnter {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
