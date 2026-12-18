@@ -512,10 +512,6 @@ public void loadChatMessages() {
         web.getSettings().setDomStorageEnabled(true);
         layout.addView(web, new LinearLayout.LayoutParams(-1, 0, 1));
 
-        Button back = button("Назад к старому входу");
-        layout.addView(back, params(-1, 52, 0, 8));
-        back.setOnClickListener(v -> showAuth());
-
         web.loadUrl("file:///android_asset/index.html");
     }
 
