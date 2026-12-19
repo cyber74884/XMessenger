@@ -1,69 +1,95 @@
 :root {
   color-scheme: dark;
-  --bg: #08090b;
-  --panel: #121417;
+  --bg: #070809;
+  --panel: #101215;
   --surface: #171a1e;
   --surface-soft: #22262c;
   --text: #f1f3f5;
-  --muted: #9299a3;
-  --accent: #d9dee5;
-  --accent-soft: #30353c;
+  --muted: #858c96;
+  --accent: #e2e6ec;
+  --accent-soft: #343a43;
   --line: #292e35;
 }
 
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
 html, body {
-  background: var(--bg) !important;
+  min-height: 100%;
+  background:
+    radial-gradient(ellipse at 50% -15%, #343a4325, transparent 55%),
+    var(--bg) !important;
   color: var(--text) !important;
 }
 
 body {
   padding: calc(20px + env(safe-area-inset-top)) 18px 130px;
-  font-family: system-ui, sans-serif;
+  font-family: system-ui, -apple-system, sans-serif;
 }
 
 .page {
   max-width: 560px;
   margin: 0 auto;
-  animation: pulseEnter .55s ease both;
+  animation: nexoraEnter .65s cubic-bezier(.2,.8,.2,1) both;
 }
 
 .top {
-  padding: 18px 4px 28px;
+  padding: 22px 4px 30px;
 }
 
 .top h1 {
-  font-size: 32px;
-  font-weight: 750;
-  letter-spacing: -1.2px;
+  margin: 0;
+  font-size: 34px;
+  font-weight: 760;
+  letter-spacing: -1.5px;
+  color: #f5f6f8;
 }
 
 .top h1::after {
-  content: "PULSE";
+  content: "N E X O R A";
   display: block;
-  margin-top: 7px;
-  color: #858c96;
+  margin-top: 10px;
+  color: #9299a3;
   font-size: 10px;
-  letter-spacing: 5px;
-  font-weight: 700;
+  letter-spacing: 4px;
+  font-weight: 650;
 }
 
 .card {
-  background: linear-gradient(145deg, #171a1f, #101215) !important;
-  border: 1px solid #292e35;
-  border-radius: 22px;
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(145deg, #1a1d22 0%, #111316 65%, #0e1012 100%) !important;
+  border: 1px solid #343941;
+  border-radius: 23px;
   padding: 7px 16px;
-  margin-bottom: 17px;
-  box-shadow: 0 12px 32px #0005;
+  margin-bottom: 18px;
+  box-shadow:
+    0 15px 38px #0008,
+    inset 0 1px 0 #ffffff0a;
+}
+
+.card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18px;
+  right: 18px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #e4e8ef55, transparent);
+  pointer-events: none;
 }
 
 .item {
-  min-height: 76px;
+  position: relative;
+  min-height: 78px;
   display: flex;
   align-items: center;
   gap: 15px;
-  border-bottom: 1px solid #ffffff0b;
+  border-bottom: 1px solid #ffffff0d;
   cursor: pointer;
-  transition: background .2s, transform .2s;
+  transition: background .22s ease, transform .22s ease;
 }
 
 .item:last-child {
@@ -72,20 +98,22 @@ body {
 
 .item:active {
   background: #ffffff0a;
-  transform: scale(.985);
+  transform: scale(.98);
 }
 
 .symbol {
-  width: 43px;
-  height: 43px;
-  flex: 0 0 43px;
+  width: 45px;
+  height: 45px;
+  flex: 0 0 45px;
   display: grid;
   place-items: center;
-  border-radius: 14px;
-  background: linear-gradient(145deg, #353a42, #20242a) !important;
-  color: #e5e9ee;
+  border-radius: 15px;
+  background: linear-gradient(145deg, #414750, #242930) !important;
+  border: 1px solid #ffffff16;
+  color: #edf0f4;
   font-size: 19px;
   filter: grayscale(1);
+  box-shadow: inset 0 1px 0 #ffffff18, 0 5px 13px #0005;
 }
 
 .description {
@@ -93,6 +121,7 @@ body {
   color: #f1f3f5;
   font-size: 15px;
   font-weight: 650;
+  letter-spacing: .1px;
 }
 
 .description small {
@@ -104,33 +133,59 @@ body {
 }
 
 .item > span {
-  color: #737b86;
-  font-size: 25px;
+  color: #858d98;
+  font-size: 27px;
+  font-weight: 300;
+  transition: transform .2s, color .2s;
+}
+
+.item:active > span {
+  color: #f1f3f5;
+  transform: translateX(3px);
 }
 
 .page > div:last-child {
-  color: #666e78 !important;
+  color: #737b86 !important;
   font-size: 11px;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
+  padding-top: 24px !important;
 }
 
 .dock {
-  background: #14171b !important;
-  border: 1px solid #30353c !important;
-  box-shadow: 0 12px 40px #000a !important;
-  backdrop-filter: blur(20px);
+  background: #121519 !important;
+  border: 1px solid #363c45 !important;
+  box-shadow: 0 12px 40px #000b, inset 0 1px 0 #ffffff0b !important;
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
 }
 
 .dock .tab.active {
-  background: #30353c !important;
-  color: #f1f3f5 !important;
+  background: linear-gradient(145deg, #414750, #292e35) !important;
+  color: #f4f5f7 !important;
 }
 
 .dock .tab {
   color: #858d98;
 }
 
-@keyframes pulseEnter {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+@keyframes nexoraEnter {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page {
+    animation: none;
+  }
+  .item {
+    transition: none;
+  }
 }
