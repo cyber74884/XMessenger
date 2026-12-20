@@ -1,6 +1,15 @@
 package com.xmessenger.app;
 
-import android.app.Activity;
+import androidx.fragment.app.FragmentActivity;
+import androidx.biometric.BiometricPrompt;
+import androidx.biometric.BiometricManager;
+import androidx.core.content.ContextCompat;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
+import javax.crypto.spec.PBEKeySpec;
+import javax.crypto.SecretKeyFactory;
+import java.util.concurrent.Executor;
+
 import android.os.CancellationSignal;
 
 import androidx.credentials.exceptions.GetCredentialException;
@@ -12,7 +21,6 @@ import androidx.credentials.GetCredentialResponse;
 import androidx.credentials.CustomCredential;
 import com.google.android.libraries.identity.googleid.GetGoogleIdOption;
 import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
-import java.util.concurrent.Executor;
 import android.content.Intent;
 import android.net.Uri;
 import android.graphics.Bitmap;
@@ -37,7 +45,7 @@ import java.util.Date;
 import java.util.TimeZone;
 import java.nio.charset.StandardCharsets;
 
-public class MainActivity extends Activity {
+public class MainActivity extends FragmentActivity {
     // Эмулятор: 10.0.2.2. На телефоне с Termux: 127.0.0.1.
     private static final String SERVER = "http://127.0.0.1:8000";
     private final int BG = Color.rgb(16, 24, 32);
@@ -254,6 +262,21 @@ private void sendGoogleTokenToServer(String googleToken) {
     }).start();
 }
 
+
+private String hashPin(String pin, byte[] salt) {
+    PBEKeySpec spec = new PBEKeySpec(pin.toCharArray(), salt, 120000, 256);
+    try {
+        byte[] hash = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
+                .generateSecret(spec).getEncoded();
+        return Base64.encodeToString(hash, Base64.NO_WRAP);
+    } catch (Exception e) {
+        android.util.Log.e("PULSE", "PIN hash error", e);
+        return "";
+    } finally {
+        spec.clearPassword();
+    }
+}
+
 private class WebAppBridge {
     @JavascriptInterface
     public void signInWithGoogle() {
@@ -345,6 +368,124 @@ private class WebAppBridge {
     }
 
 @JavascriptInterface
+    public boolean setPin(String pin) {
+        if (pin == null || !pin.matches("[0-9]{4,8}")) return false;
+        try {
+            byte[] salt = new byte[16];
+            new SecureRandom().nextBytes(salt);
+            String hash = hashPin(pin, salt);
+            if (hash.isEmpty()) return false;
+            getSharedPreferences("xmessenger", MODE_PRIVATE).edit()
+                    .putString("security_pin_salt", Base64.encodeToString(salt, Base64.NO_WRAP))
+                    .putString("security_pin_hash", hash)
+                    .apply();
+            return true;
+        } catch (Exception e) {
+            android.util.Log.e("PULSE", "Set PIN error", e);
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public boolean verifyPin(String pin) {
+        if (pin == null || !pin.matches("[0-9]{4,8}")) return false;
+        try {
+            android.content.SharedPreferences prefs = getSharedPreferences("xmessenger", MODE_PRIVATE);
+            String saltText = prefs.getString("security_pin_salt", "");
+            String savedHash = prefs.getString("security_pin_hash", "");
+            if (saltText.isEmpty() || savedHash.isEmpty()) return false;
+            byte[] salt = Base64.decode(saltText, Base64.NO_WRAP);
+            byte[] actual = Base64.decode(hashPin(pin, salt), Base64.NO_WRAP);
+            byte[] expected = Base64.decode(savedHash, Base64.NO_WRAP);
+            return MessageDigest.isEqual(actual, expected);
+        } catch (Exception e) {
+            android.util.Log.e("PULSE", "Verify PIN error", e);
+            return false;
+        }
+    }
+
+    @JavascriptInterface
+    public boolean isPinEnabled() {
+        return getSharedPreferences("xmessenger", MODE_PRIVATE).contains("security_pin_hash");
+    }
+
+    @JavascriptInterface
+    public void removePin() {
+        getSharedPreferences("xmessenger", MODE_PRIVATE).edit()
+                .remove("security_pin_salt")
+                .remove("security_pin_hash")
+                .remove("security_biometric_enabled")
+                .apply();
+    }
+
+        @JavascriptInterface
+        public boolean canUseBiometric() {
+            return BiometricManager.from(MainActivity.this)
+                    .canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    == BiometricManager.BIOMETRIC_SUCCESS;
+        }
+
+        @JavascriptInterface
+        public boolean isBiometricEnabled() {
+            return getSharedPreferences("xmessenger", MODE_PRIVATE)
+                    .getBoolean("security_biometric_enabled", false);
+        }
+
+        @JavascriptInterface
+        public void setBiometricEnabled(boolean enabled) {
+            getSharedPreferences("xmessenger", MODE_PRIVATE).edit()
+                    .putBoolean("security_biometric_enabled", enabled)
+                    .apply();
+        }
+
+        @JavascriptInterface
+        public void authenticateBiometric() {
+            runOnUiThread(() -> {
+                if (!canUseBiometric()) {
+                    if (homeWebView != null) {
+                        homeWebView.evaluateJavascript(
+                                "window.onBiometricResult && window.onBiometricResult(false);", null);
+                    }
+                    return;
+                }
+
+                Executor executor = ContextCompat.getMainExecutor(MainActivity.this);
+                BiometricPrompt prompt = new BiometricPrompt(
+                        MainActivity.this,
+                        executor,
+                        new BiometricPrompt.AuthenticationCallback() {
+                            @Override
+                            public void onAuthenticationSucceeded(
+                                    BiometricPrompt.AuthenticationResult result) {
+                                super.onAuthenticationSucceeded(result);
+                                if (homeWebView != null) {
+                                    homeWebView.evaluateJavascript(
+                                            "window.onBiometricResult && window.onBiometricResult(true);", null);
+                                }
+                            }
+
+                            @Override
+                            public void onAuthenticationError(int errorCode, CharSequence errString) {
+                                super.onAuthenticationError(errorCode, errString);
+                                if (homeWebView != null) {
+                                    homeWebView.evaluateJavascript(
+                                            "window.onBiometricResult && window.onBiometricResult(false);", null);
+                                }
+                            }
+                        });
+
+                BiometricPrompt.PromptInfo info = new BiometricPrompt.PromptInfo.Builder()
+                        .setTitle("PULSE")
+                        .setSubtitle("Подтвердите личность")
+                        .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                        .setNegativeButtonText("Отмена")
+                        .build();
+
+                prompt.authenticate(info);
+            });
+        }
+
+        @JavascriptInterface
         public void registrationSuccess(String authToken, String username) {
             if (authToken == null || authToken.length() > 2048 ||
                 !authToken.matches("[A-Za-z0-9._-]+")) {

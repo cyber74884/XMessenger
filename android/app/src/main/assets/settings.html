@@ -44,6 +44,23 @@
       <span>›</span>
     </div>
 
+    <div class="item" id="securityItem" onclick="openSecurity()">
+      <div class="symbol">🛡</div>
+      <div class="description">
+        Безопасность
+        <small id="pinState">PIN-код и защита приложения</small>
+      </div>
+      <span>›</span>
+    </div>
+    <div class="item" id="biometricItem" onclick="openBiometric()">
+      <div class="symbol">👆</div>
+      <div class="description">
+        Вход по отпечатку
+        <small id="biometricState">Биометрическая защита выключена</small>
+      </div>
+      <span>›</span>
+    </div>
+
     <div class="item" onclick="privacyInfo()">
       <div class="symbol">🔒</div>
       <div class="description">
@@ -94,6 +111,103 @@ function toggleNotifications() {
   el.textContent = enabled ? 'Выключены' : 'Включены';
 }
 
+
+function openSecurity() {
+  const enabled = window.Android && Android.isPinEnabled();
+  if (enabled) {
+    const action = confirm('PIN-код включён.\nОК — сменить PIN\nОтмена — удалить PIN');
+    if (action) changePin();
+    else if (confirm('Удалить PIN-код?')) {
+      const oldPin = prompt('Введите текущий PIN');
+      if (oldPin === null) return;
+      if (!Android.verifyPin(oldPin)) return alert('Неверный PIN');
+      Android.removePin();
+      updatePinState();
+      alert('PIN-код удалён');
+    }
+    return;
+  }
+  const pin = prompt('Создайте PIN-код из 4–8 цифр');
+  if (pin === null) return;
+  if (!/^[0-9]{4,8}$/.test(pin)) return alert('PIN должен содержать 4–8 цифр');
+  const repeat = prompt('Повторите PIN-код');
+  if (repeat === null) return;
+  if (pin !== repeat) return alert('PIN-коды не совпадают');
+  if (Android && Android.setPin(pin)) {
+    updatePinState();
+    alert('PIN-код установлен');
+  } else alert('Не удалось установить PIN');
+}
+
+function changePin() {
+  const oldPin = prompt('Введите текущий PIN');
+  if (oldPin === null) return;
+  if (!Android.verifyPin(oldPin)) return alert('Неверный PIN');
+  const pin = prompt('Введите новый PIN (4–8 цифр)');
+  if (pin === null) return;
+  if (!/^[0-9]{4,8}$/.test(pin)) return alert('Неверный формат PIN');
+  const repeat = prompt('Повторите новый PIN');
+  if (repeat === null) return;
+  if (pin !== repeat) return alert('PIN-коды не совпадают');
+  if (Android.setPin(pin)) {
+    updatePinState();
+    alert('PIN-код изменён');
+  } else alert('Ошибка сохранения PIN');
+}
+
+function updatePinState() {
+  const el = document.getElementById('pinState');
+  if (el && window.Android) {
+    el.textContent = Android.isPinEnabled()
+      ? 'PIN-код включён'
+      : 'PIN-код не установлен';
+  }
+}
+
+
+function openBiometric() {
+  if (!window.Android) return alert('Функция доступна только в приложении PULSE');
+
+  if (!Android.isPinEnabled()) {
+    return alert('Сначала установите PIN-код в разделе «Безопасность»');
+  }
+
+  if (!Android.canUseBiometric()) {
+    return alert('На устройстве нет доступной настроенной биометрии');
+  }
+
+  if (Android.isBiometricEnabled()) {
+    if (confirm('Отключить вход по отпечатку?')) {
+      Android.setBiometricEnabled(false);
+      updateBiometricState();
+      alert('Вход по отпечатку отключён');
+    }
+    return;
+  }
+
+  alert('Подтвердите личность с помощью отпечатка');
+  Android.authenticateBiometric();
+}
+
+window.onBiometricResult = function(success) {
+  if (success && window.Android) {
+    Android.setBiometricEnabled(true);
+    updateBiometricState();
+    alert('Вход по отпечатку включён');
+  } else {
+    alert('Проверка отпечатка не пройдена или отменена');
+  }
+};
+
+function updateBiometricState() {
+  const el = document.getElementById('biometricState');
+  if (!el || !window.Android) return;
+
+  el.textContent = Android.isBiometricEnabled()
+    ? 'Вход по отпечатку включён'
+    : 'Биометрическая защита выключена';
+}
+
 function privacyInfo() {
   alert('Настройки приватности появятся в следующем обновлении');
 }
@@ -109,6 +223,8 @@ function logout() {
     Android.logout();
   }
 }
+updatePinState();
+updateBiometricState();
 </script>
 <script src="dock.js"></script>
 <script src="accounts.js"></script>
