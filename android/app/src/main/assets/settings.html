@@ -2,103 +2,201 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>Настройки — PULSE</title>
 <link rel="stylesheet" href="profile.css">
 <link rel="stylesheet" href="dock.css">
-  <link rel="stylesheet" href="accounts.css">
-  <link rel="stylesheet" href="settings-pulse.css">
+<link rel="stylesheet" href="accounts.css">
+<link rel="stylesheet" href="settings-pulse.css">
 </head>
 <body>
+<main class="settings-page">
 
-<div class="page">
-  <div class="top">
-    <h1>Настройки</h1>
-  </div>
-
-  <div class="card">
-    <div class="item" onclick="openProfile()">
-      <div class="symbol">👤</div>
-      <div class="description">
-        Аккаунт
-        <small>Имя и информация профиля</small>
-      </div>
-      <span>›</span>
+  <header class="settings-header">
+    <div>
+      <div class="settings-overline">PULSE MESSENGER</div>
+      <h1>Настройки</h1>
+      <p>Управление приложением и аккаунтом</p>
     </div>
+    <div class="header-mark">P</div>
+  </header>
 
-    <div class="item" onclick="toggleTheme()">
-      <div class="symbol">🎨</div>
-      <div class="description">
-        Оформление
-        <small>Цветовая тема приложения</small>
-      </div>
-      <span>›</span>
+  <section class="settings-profile" onclick="openProfile()">
+    <div class="profile-avatar" id="settingsAvatar">
+      <span id="settingsAvatarLetter">?</span>
     </div>
+    <div class="profile-info">
+      <div class="profile-caption">ВАШ АККАУНТ</div>
+      <div class="profile-name" id="settingsName">Загрузка...</div>
+      <div class="profile-username" id="settingsUsername">@...</div>
+    </div>
+    <div class="profile-arrow">›</div>
+  </section>
 
-    <div class="item" onclick="toggleNotifications()">
-      <div class="symbol">🔔</div>
-      <div class="description">
-        Уведомления
-        <small id="notificationState">Включены</small>
-      </div>
-      <span>›</span>
+  <section class="settings-section">
+    <div class="section-heading">
+      <span>ПЕРСОНАЛИЗАЦИЯ</span>
+      <span class="section-line"></span>
     </div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="openProfile()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.5-4 3-6 7-6s6.5 2 7 6"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Профиль</strong>
+          <small>Имя, фотография и информация</small>
+        </div>
+        <span class="row-arrow">›</span>
+      </div>
+      <div class="settings-row" onclick="toggleTheme()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 3v18M12 3a9 9 0 1 0 0 18"/><path d="M12 3a9 9 0 0 1 0 18"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Оформление</strong>
+          <small>Внешний вид приложения</small>
+        </div>
+        <span class="row-arrow">›</span>
+      </div>
+      <div class="settings-row" onclick="toggleNotifications()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Уведомления</strong>
+          <small id="notificationState">Включены</small>
+        </div>
+        <span class="row-arrow">›</span>
+      </div>
+    </div>
+  </section>
 
-    <div class="item" id="securityItem" onclick="openSecurity()">
-      <div class="symbol">🛡</div>
-      <div class="description">
-        Безопасность
-        <small id="pinState">PIN-код и защита приложения</small>
-      </div>
-      <span>›</span>
+  <section class="settings-section">
+    <div class="section-heading">
+      <span>БЕЗОПАСНОСТЬ</span>
+      <span class="section-line"></span>
     </div>
-    <div class="item" id="biometricItem" onclick="openBiometric()">
-      <div class="symbol">👆</div>
-      <div class="description">
-        Вход по отпечатку
-        <small id="biometricState">Биометрическая защита выключена</small>
+    <div class="settings-card">
+      <div class="settings-row" onclick="openSecurity()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>PIN-код</strong>
+          <small id="pinState">Проверка защиты...</small>
+        </div>
+        <span class="row-arrow">›</span>
       </div>
-      <span>›</span>
+      <div class="settings-row" onclick="openBiometric()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M8 4a6 6 0 0 1 8 0M5 7a10 10 0 0 1 14 0M3 11a13 13 0 0 1 18 0M12 8c-3 0-5 2-5 5 0 3-1 5-2 7M12 12c-1 0-2 1-2 3 0 2-.5 4-1 5M15 13c0 3-.5 5-1 7M18 15c0 2-.2 3.5-.6 5"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Биометрическая защита</strong>
+          <small id="biometricState">Проверка доступности...</small>
+        </div>
+        <span class="row-arrow">›</span>
+      </div>
     </div>
+  </section>
 
-    <div class="item" onclick="privacyInfo()">
-      <div class="symbol">🔒</div>
-      <div class="description">
-        Приватность
-        <small>Настройки конфиденциальности</small>
-      </div>
-      <span>›</span>
+  <section class="settings-section">
+    <div class="section-heading">
+      <span>ПРИВАТНОСТЬ</span>
+      <span class="section-line"></span>
     </div>
-  </div>
-
-  <div class="card">
-    <div class="item" onclick="clearChats()">
-      <div class="symbol">🗑</div>
-      <div class="description">
-        Очистить чаты
-        <small>Удалить локальную историю приложения</small>
+    <div class="settings-card">
+      <div class="settings-row" onclick="privacyInfo()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M12 3 20 6v5c0 5-3 8-8 10-5-2-8-5-8-10V6z"/><path d="m9 12 2 2 4-4"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Конфиденциальность</strong>
+          <small>Информация о защите данных</small>
+        </div>
+        <span class="row-arrow">›</span>
       </div>
-      <span>›</span>
     </div>
+  </section>
 
-    <div class="item" onclick="logout()">
-      <div class="symbol">↪</div>
-      <div class="description">
-        Выйти из аккаунта
-        <small>Завершить текущий сеанс</small>
+  <section class="settings-section">
+    <div class="section-heading">
+      <span>ДАННЫЕ И АККАУНТ</span>
+      <span class="section-line"></span>
+    </div>
+    <div class="settings-card">
+      <div class="settings-row" onclick="clearChats()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 14h10l1-14M9 7V4h6v3"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Очистить чаты</strong>
+          <small>Удалить локальную историю</small>
+        </div>
+        <span class="row-arrow">›</span>
       </div>
-      <span>›</span>
+      <div class="settings-row danger-row" onclick="logout()">
+        <div class="settings-icon">
+          <svg viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/></svg>
+        </div>
+        <div class="settings-copy">
+          <strong>Выйти из аккаунта</strong>
+          <small>Завершить текущий сеанс</small>
+        </div>
+        <span class="row-arrow">›</span>
+      </div>
     </div>
-  </div>
+  </section>
 
-  <div style="text-align:center;color:#9aa5b1;padding:20px">
-    PULSE · версия 0.2.0
-  </div>
-</div>
+  <footer class="settings-footer">
+    <div class="footer-logo">PULSE</div>
+    <div>Версия 0.2.0</div>
+    <div class="footer-subtitle">PRIVATE MESSAGING EXPERIENCE</div>
+  </footer>
+</main>
 
 <script>
 function openProfile() {
   if (window.Android) Android.openProfile();
+}
+
+async function loadSettingsProfile() {
+  const nameEl = document.getElementById('settingsName');
+  const usernameEl = document.getElementById('settingsUsername');
+  const avatar = document.getElementById('settingsAvatar');
+  const letter = document.getElementById('settingsAvatarLetter');
+
+  try {
+    const username = window.Android ? Android.getCurrentUsername() : '';
+    const token = window.Android ? Android.getToken() : '';
+    if (username) {
+      usernameEl.textContent = '@' + username;
+      nameEl.textContent = username;
+      letter.textContent = username.charAt(0).toUpperCase();
+    }
+
+    if (!token) return;
+
+    const response = await fetch('http://127.0.0.1:8000/me', {
+      headers: { Authorization: 'Bearer ' + token }
+    });
+    if (!response.ok) return;
+
+    const p = await response.json();
+    const fullName = [p.first_name, p.last_name].filter(Boolean).join(' ');
+    nameEl.textContent = fullName || p.username || username || 'Пользователь';
+    usernameEl.textContent = '@' + (p.username || username || '');
+    letter.textContent = (fullName || p.username || username || '?').charAt(0).toUpperCase();
+
+    if (p.avatar) {
+      avatar.style.backgroundImage = 'url("' + p.avatar + '")';
+      avatar.classList.add('has-avatar');
+      letter.style.display = 'none';
+    }
+  } catch (error) {
+    nameEl.textContent = window.Android ? Android.getCurrentUsername() : 'Аккаунт';
+  }
 }
 
 function toggleTheme() {
@@ -110,7 +208,6 @@ function toggleNotifications() {
   const enabled = el.textContent === 'Включены';
   el.textContent = enabled ? 'Выключены' : 'Включены';
 }
-
 
 function openSecurity() {
   const enabled = window.Android && Android.isPinEnabled();
@@ -164,18 +261,14 @@ function updatePinState() {
   }
 }
 
-
 function openBiometric() {
   if (!window.Android) return alert('Функция доступна только в приложении PULSE');
-
   if (!Android.isPinEnabled()) {
     return alert('Сначала установите PIN-код в разделе «Безопасность»');
   }
-
   if (!Android.canUseBiometric()) {
     return alert('На устройстве нет доступной настроенной биометрии');
   }
-
   if (Android.isBiometricEnabled()) {
     if (confirm('Отключить вход по отпечатку?')) {
       Android.setBiometricEnabled(false);
@@ -184,7 +277,6 @@ function openBiometric() {
     }
     return;
   }
-
   alert('Подтвердите личность с помощью отпечатка');
   Android.authenticateBiometric();
 }
@@ -202,7 +294,6 @@ window.onBiometricResult = function(success) {
 function updateBiometricState() {
   const el = document.getElementById('biometricState');
   if (!el || !window.Android) return;
-
   el.textContent = Android.isBiometricEnabled()
     ? 'Вход по отпечатку включён'
     : 'Биометрическая защита выключена';
@@ -223,6 +314,8 @@ function logout() {
     Android.logout();
   }
 }
+
+loadSettingsProfile();
 updatePinState();
 updateBiometricState();
 </script>
