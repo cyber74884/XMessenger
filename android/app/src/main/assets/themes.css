@@ -1,0 +1,101 @@
+:root {
+  --accent: #20c9b0;
+  --accent-soft: #173d39;
+  --theme-accent: #20c9b0;
+}
+:root[data-theme="turquoise"] { --accent:#20c9b0; --accent-soft:#173d39; --theme-accent:#20c9b0; }
+:root[data-theme="ocean"] { --accent:#527cff; --accent-soft:#202f59; --theme-accent:#527cff; }
+:root[data-theme="orchid"] { --accent:#a45cff; --accent-soft:#38244f; --theme-accent:#a45cff; }
+:root[data-theme="ruby"] { --accent:#ed477e; --accent-soft:#512238; --theme-accent:#ed477e; }
+:root[data-theme="mandarin"] { --accent:#ff963d; --accent-soft:#50331e; --theme-accent:#ff963d; }
+:root[data-theme="mint"] { --accent:#43d6a0; --accent-soft:#1c4437; --theme-accent:#43d6a0; }
+
+.settings-icon,
+.settings-row:active,
+.dock .tab.active,
+.nav-ava {
+  color: var(--accent) !important;
+}
+
+.dock .tab.active {
+  background: var(--accent-soft) !important;
+}
+
+.theme-option {
+  border: 2px solid transparent;
+  border-radius: 16px;
+  background: var(--surface, #14171b);
+  color: var(--text, #f1f3f5);
+  padding: 12px 7px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.theme-option.active {
+  border-color: var(--theme-accent);
+  background: var(--accent-soft);
+}
+
+.theme-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: 0 0 0 3px #ffffff18;
+}
+
+.theme-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
+  padding: 12px;
+}
+
+.theme-option small {
+  font-size: 11px;
+}
+
+/* Единый акцент выбранной темы */
+:root {
+  --accent: var(--theme-accent) !important;
+  --accent-soft: color-mix(in srgb, var(--theme-accent) 20%, transparent) !important;
+}
+
+button:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--theme-accent) !important;
+  outline-offset: 3px;
+}
+
+.settings-icon svg,
+.settings-row svg,
+.act svg,
+.round svg {
+  accent-color: var(--theme-accent);
+}
+
+.settings-icon,
+.settings-row .row-arrow,
+.settings-profile .profile-arrow {
+  color: var(--theme-accent) !important;
+}
+
+/* Перекраска контурных иконок */
+.settings-icon svg,
+.settings-row svg,
+.act svg,
+.round svg {
+  stroke: currentColor !important;
+}
+
+.settings-icon svg *,
+.settings-row svg *,
+.act svg *,
+.round svg * {
+  stroke: currentColor;
+}

@@ -8,6 +8,8 @@
 <link rel="stylesheet" href="dock.css">
 <link rel="stylesheet" href="accounts.css">
 <link rel="stylesheet" href="settings-pulse.css">
+<link rel="stylesheet" href="themes.css">
+<script src="themes.js"></script>
 </head>
 <body>
 <main class="settings-page">
@@ -58,6 +60,14 @@
           <small>Внешний вид приложения</small>
         </div>
         <span class="row-arrow">›</span>
+      </div>
+      <div class="theme-options" id="themeOptions">
+        <button type="button" class="theme-option" data-theme-choice="turquoise" onclick="PULSE_THEMES.set('turquoise')"><span class="theme-swatch" style="--swatch:#20c9b0"></span><small>Бирюза</small></button>
+        <button type="button" class="theme-option" data-theme-choice="ocean" onclick="PULSE_THEMES.set('ocean')"><span class="theme-swatch" style="--swatch:#527cff"></span><small>Океан</small></button>
+        <button type="button" class="theme-option" data-theme-choice="orchid" onclick="PULSE_THEMES.set('orchid')"><span class="theme-swatch" style="--swatch:#a45cff"></span><small>Орхидея</small></button>
+        <button type="button" class="theme-option" data-theme-choice="ruby" onclick="PULSE_THEMES.set('ruby')"><span class="theme-swatch" style="--swatch:#ed477e"></span><small>Рубин</small></button>
+        <button type="button" class="theme-option" data-theme-choice="mandarin" onclick="PULSE_THEMES.set('mandarin')"><span class="theme-swatch" style="--swatch:#ff963d"></span><small>Мандарин</small></button>
+        <button type="button" class="theme-option" data-theme-choice="mint" onclick="PULSE_THEMES.set('mint')"><span class="theme-swatch" style="--swatch:#43d6a0"></span><small>Мята</small></button>
       </div>
       <div class="settings-row" onclick="toggleNotifications()">
         <div class="settings-icon">
@@ -200,7 +210,7 @@ async function loadSettingsProfile() {
 }
 
 function toggleTheme() {
-  alert('Дополнительные темы добавим позже');
+  document.getElementById('themeOptions').scrollIntoView({behavior:'smooth', block:'center'});
 }
 
 function toggleNotifications() {

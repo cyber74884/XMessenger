@@ -45,7 +45,7 @@ html, body {
 .avatar {
   background: #191d22 !important;
   border: 1px solid #343a43;
-  color: #d9dee5 !important;
+  color: var(--accent) !important;
 }
 
 .switch {
