@@ -189,3 +189,76 @@ body {
     transition: none;
   }
 }
+
+/* PULSE — Black Silver refinement */
+:root {
+  color-scheme: dark;
+  --bg: #070809;
+  --panel: #111316;
+  --surface: #191c20;
+  --surface-soft: #292e35;
+  --text: #f4f5f7;
+  --muted: #9299a3;
+  --accent: #dfe3e9;
+  --accent-soft: #343a43;
+  --line: #343a43;
+}
+
+.top h1 {
+  text-shadow: 0 2px 18px #dfe3e922;
+}
+
+.card {
+  border-color: #424852;
+  background:
+    linear-gradient(145deg, #20242a 0%, #14171b 48%, #0e1013 100%) !important;
+  box-shadow:
+    0 16px 42px #000a,
+    inset 0 1px 0 #ffffff12,
+    0 0 22px #cbd2dc08;
+}
+
+.symbol {
+  background: linear-gradient(145deg, #555c66, #292e35) !important;
+  border-color: #ffffff24;
+  color: #f5f6f8;
+}
+
+.item {
+  border-bottom-color: #ffffff12;
+}
+
+.item:active {
+  background: linear-gradient(90deg, #ffffff0c, transparent);
+}
+
+.item:active .symbol {
+  box-shadow: 0 0 18px #dfe3e933, inset 0 1px 0 #ffffff30;
+}
+
+.dock {
+  border-color: #454c56 !important;
+  background: #15181c !important;
+}
+
+.dock .tab.active {
+  background: linear-gradient(145deg, #59616c, #303640) !important;
+  box-shadow: inset 0 1px 0 #ffffff35, 0 3px 14px #0008;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .card {
+    animation: silverCardIn .55s ease both;
+  }
+  .card:nth-of-type(2) {
+    animation-delay: .08s;
+  }
+  .card:nth-of-type(3) {
+    animation-delay: .14s;
+  }
+}
+
+@keyframes silverCardIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
