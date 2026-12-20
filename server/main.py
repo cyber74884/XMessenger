@@ -192,7 +192,7 @@ class Handler(BaseHTTPRequestHandler):
         if uid is None:
             return None
         with connect() as c:
-            row = c.execute("SELECT id, username, first_name, last_name, bio, avatar FROM users WHERE id=?", (uid,)).fetchone()
+            row = c.execute("SELECT id, username, first_name, last_name, bio, avatar, phone FROM users WHERE id=?", (uid,)).fetchone()
         return dict(row) if row else None
 
     def do_GET(self):
