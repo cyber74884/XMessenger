@@ -35,6 +35,11 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.webkit.WebView;
+import android.webkit.JsPromptResult;
+import android.webkit.JsResult;
+import android.webkit.WebChromeClient;
+import android.text.InputType;
+import android.app.AlertDialog;
 import android.webkit.JavascriptInterface;
 import android.widget.*;
 import org.json.*;
@@ -874,6 +879,42 @@ public void loadChatMessages() {
         setContentView(root);
 
         homeWebView = new WebView(this);
+        homeWebView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsAlert(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                    .setMessage(message)
+                    .setPositiveButton("ОК", (dialog, which) -> result.confirm())
+                    .setOnCancelListener(dialog -> result.cancel())
+                    .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsConfirm(WebView view, String url, String message, JsResult result) {
+                new AlertDialog.Builder(MainActivity.this)
+                    .setMessage(message)
+                    .setPositiveButton("ОК", (dialog, which) -> result.confirm())
+                    .setNegativeButton("Отмена", (dialog, which) -> result.cancel())
+                    .setOnCancelListener(dialog -> result.cancel())
+                    .show();
+                return true;
+            }
+
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String defaultValue, JsPromptResult result) {
+                EditText input = new EditText(MainActivity.this);
+                input.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_VARIATION_PASSWORD);
+                new AlertDialog.Builder(MainActivity.this)
+                    .setMessage(message)
+                    .setView(input)
+                    .setPositiveButton("ОК", (dialog, which) -> result.confirm(input.getText().toString()))
+                    .setNegativeButton("Отмена", (dialog, which) -> result.cancel())
+                    .setOnCancelListener(dialog -> result.cancel())
+                    .show();
+                return true;
+            }
+        });
         homeWebView.getSettings().setJavaScriptEnabled(true);
         homeWebView.getSettings().setDomStorageEnabled(true);
         homeWebView.addJavascriptInterface(new WebAppBridge(), "Android");
