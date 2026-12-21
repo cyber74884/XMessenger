@@ -73,6 +73,11 @@
       <div class="settings-copy"><strong>Данные и память</strong><small>Управление историей чатов</small></div>
       <span class="row-arrow">›</span>
     </div>
+    <div class="settings-row danger-row" onclick="logout()">
+      <div class="settings-icon"><span>⇥</span></div>
+      <div class="settings-copy"><strong>Выйти из аккаунта</strong><small>Завершить текущий сеанс</small></div>
+      <span class="row-arrow">›</span>
+    </div>
   </div>
 </section>
 
@@ -112,18 +117,14 @@
       <span class="language-value">Русский</span>
       <span class="row-arrow">›</span>
     </div>
-    <div class="settings-row danger-row" onclick="logout()">
-      <div class="settings-icon"><span>⇥</span></div>
-      <div class="settings-copy"><strong>Выйти из аккаунта</strong><small>Завершить текущий сеанс</small></div>
-      <span class="row-arrow">›</span>
-    </div>
+
   </div>
 </section>
 
 <section class="premium-card" onclick="showComingSoon('PULSE Premium')">
   <div class="premium-label">PULSE</div>
   <strong>Premium</strong>
-  <p>Откройте дополнительные возможности</p>
+  <p>Дополнительные возможности</p>
   <span class="premium-arrow">Перейти&nbsp; ›</span>
 </section>
 
@@ -134,26 +135,95 @@
 </footer>
 </main>
 <script>
+const pulseDialogStyle = document.createElement('style');
+pulseDialogStyle.textContent = `
+.pulse-modal-backdrop{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:#000a;backdrop-filter:blur(9px);-webkit-backdrop-filter:blur(9px);animation:pulseFade .18s ease}
+.pulse-modal{width:100%;max-width:360px;padding:23px;border:1px solid #ffffff14;border-radius:25px;background:#1a1c22;color:#f4f4f6;box-shadow:0 22px 70px #0009;animation:pulsePop .2s ease}
+.pulse-modal h3{margin:0 0 9px;font-size:19px;font-weight:800}
+.pulse-modal p{margin:0 0 18px;color:#a5a6af;font-size:13px;line-height:1.5;white-space:pre-line}
+.pulse-modal input{width:100%;height:49px;padding:0 15px;border:1px solid #ffffff18;border-radius:14px;outline:none;background:#101116;color:white;font-size:17px;letter-spacing:3px}
+.pulse-modal input:focus{border-color:#ed477e}
+.pulse-modal-actions{display:flex;gap:9px;margin-top:20px}
+.pulse-modal-actions button{flex:1;min-height:44px;border:0;border-radius:13px;background:#2a2c34;color:#eee;font-weight:700}
+.pulse-modal-actions button.primary{background:linear-gradient(135deg,#ed6295,#d83f7d);color:white}
+.pulse-theme-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.pulse-theme-choice{display:flex;flex-direction:column;align-items:center;gap:8px;padding:13px 5px;border:1px solid #ffffff12;border-radius:14px;background:#24262d;color:#eee;font-size:11px}
+.pulse-theme-choice i{width:27px;height:27px;border-radius:50%;background:var(--swatch);box-shadow:0 0 0 3px #ffffff16}
+@keyframes pulseFade{from{opacity:0}to{opacity:1}}
+@keyframes pulsePop{from{opacity:0;transform:translateY(8px) scale(.97)}to{opacity:1;transform:none}}
+`;
+document.head.appendChild(pulseDialogStyle);
+
+function pulseDialog({title, message='', input=false, placeholder='', confirmText='Готово', cancelText='Отмена', showCancel=true, type='text'}) {
+  return new Promise(resolve => {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'pulse-modal-backdrop';
+    const modal = document.createElement('div');
+    modal.className = 'pulse-modal';
+    const heading = document.createElement('h3');
+    heading.textContent = title;
+    const body = document.createElement('p');
+    body.textContent = message;
+    modal.append(heading);
+    if (message) modal.append(body);
+    let field = null;
+    if (input) {
+      field = document.createElement('input');
+      field.type = type;
+      field.placeholder = placeholder;
+      field.autocomplete = 'off';
+      modal.append(field);
+    }
+    const actions = document.createElement('div');
+    actions.className = 'pulse-modal-actions';
+    const finish = value => {
+      backdrop.remove();
+      resolve(value);
+    };
+    if (showCancel) {
+      const cancel = document.createElement('button');
+      cancel.textContent = cancelText;
+      cancel.onclick = () => finish(null);
+      actions.append(cancel);
+    }
+    const ok = document.createElement('button');
+    ok.className = 'primary';
+    ok.textContent = confirmText;
+    ok.onclick = () => finish(field ? field.value : true);
+    actions.append(ok);
+    modal.append(actions);
+    backdrop.append(modal);
+    backdrop.addEventListener('click', e => {
+      if (e.target === backdrop) finish(null);
+    });
+    document.body.append(backdrop);
+    if (field) setTimeout(() => field.focus(), 80);
+  });
+}
+const pulseAlert = (message, title='PULSE') =>
+  pulseDialog({title, message, showCancel:false, confirmText:'Понятно'});
+const pulseConfirm = (message, title='Подтверждение') =>
+  pulseDialog({title, message, confirmText:'Подтвердить'});
+const pulsePrompt = (message, placeholder='Введите значение', type='password') =>
+  pulseDialog({title:message, input:true, placeholder, type});
+
 function chooseSettingsAvatar() {
-  if (window.Android && typeof Android.chooseAvatar === 'function') {
-    Android.chooseAvatar();
-  } else {
-    alert('Выбор фотографии доступен в приложении PULSE');
-  }
+  if (window.Android && typeof Android.chooseAvatar === 'function') Android.chooseAvatar();
+  else pulseAlert('Выбор фотографии доступен в приложении PULSE');
 }
 
 function showMyCode() {
   const username = window.Android && typeof Android.getCurrentUsername === 'function'
     ? Android.getCurrentUsername() : '';
-  alert(username ? 'Ваш логин: @' + username : 'Не удалось получить логин аккаунта');
+  pulseAlert(username ? 'Ваш логин: @' + username : 'Не удалось получить логин аккаунта', 'Ваш QR-код');
 }
 
 function showComingSoon(section) {
-  alert(section + ' — функция появится в следующем обновлении PULSE');
+  pulseAlert(section + ' появится в следующем обновлении PULSE');
 }
 
 function openProfile() {
-  if (window.Android) Android.openProfile();
+  if (window.Android && typeof Android.openProfile === 'function') Android.openProfile();
 }
 
 async function loadSettingsProfile() {
@@ -161,7 +231,6 @@ async function loadSettingsProfile() {
   const usernameEl = document.getElementById('settingsUsername');
   const avatar = document.getElementById('settingsAvatar');
   const letter = document.getElementById('settingsAvatarLetter');
-
   try {
     const username = window.Android ? Android.getCurrentUsername() : '';
     const token = window.Android ? Android.getToken() : '';
@@ -170,21 +239,17 @@ async function loadSettingsProfile() {
       nameEl.textContent = username;
       letter.textContent = username.charAt(0).toUpperCase();
     }
-
     if (!token) return;
-
     const response = await fetch('http://127.0.0.1:8000/me', {
-      headers: { Authorization: 'Bearer ' + token }
+      headers: {Authorization:'Bearer ' + token}
     });
     if (!response.ok) return;
-
     const p = await response.json();
     const fullName = [p.first_name, p.last_name].filter(Boolean).join(' ');
     nameEl.textContent = fullName || p.username || username || 'Пользователь';
     usernameEl.textContent = '@' + (p.username || username || '');
     document.getElementById('settingsPhone').textContent = p.phone ? '+ ' + p.phone : '';
     letter.textContent = (fullName || p.username || username || '?').charAt(0).toUpperCase();
-
     if (p.avatar) {
       avatar.style.backgroundImage = 'url("' + p.avatar + '")';
       avatar.classList.add('has-avatar');
@@ -196,7 +261,46 @@ async function loadSettingsProfile() {
 }
 
 function toggleTheme() {
-  document.getElementById('themeOptions').scrollIntoView({behavior:'smooth', block:'center'});
+  const backdrop = document.createElement('div');
+  backdrop.className = 'pulse-modal-backdrop';
+  const modal = document.createElement('div');
+  modal.className = 'pulse-modal';
+  const heading = document.createElement('h3');
+  heading.textContent = 'Оформление PULSE';
+  const description = document.createElement('p');
+  description.textContent = 'Выберите цвет интерфейса';
+  const grid = document.createElement('div');
+  grid.className = 'pulse-theme-grid';
+  const themes = [
+    ['turquoise','Бирюза','#20c9b0'],['ocean','Океан','#527cff'],
+    ['orchid','Орхидея','#a45cff'],['ruby','Рубин','#ed477e'],
+    ['mandarin','Мандарин','#ff963d'],['mint','Мята','#43d6a0']
+  ];
+  themes.forEach(([id,label,color]) => {
+    const button = document.createElement('button');
+    button.className = 'pulse-theme-choice';
+    const swatch = document.createElement('i');
+    swatch.style.setProperty('--swatch',color);
+    const text = document.createElement('span');
+    text.textContent = label;
+    button.append(swatch,text);
+    button.onclick = () => {
+      if (window.PULSE_THEMES) PULSE_THEMES.set(id);
+      backdrop.remove();
+    };
+    grid.append(button);
+  });
+  const actions = document.createElement('div');
+  actions.className = 'pulse-modal-actions';
+  const close = document.createElement('button');
+  close.className = 'primary';
+  close.textContent = 'Закрыть';
+  close.onclick = () => backdrop.remove();
+  actions.append(close);
+  modal.append(heading,description,grid,actions);
+  backdrop.append(modal);
+  backdrop.onclick = e => { if (e.target === backdrop) backdrop.remove(); };
+  document.body.append(backdrop);
 }
 
 function toggleNotifications() {
@@ -205,75 +309,72 @@ function toggleNotifications() {
   el.textContent = enabled ? 'Выключены' : 'Включены';
 }
 
-function openSecurity() {
-  const enabled = window.Android && Android.isPinEnabled();
-  if (enabled) {
-    const action = confirm('PIN-код включён.\nОК — сменить PIN\nОтмена — удалить PIN');
-    if (action) changePin();
-    else if (confirm('Удалить PIN-код?')) {
-      const oldPin = prompt('Введите текущий PIN');
-      if (oldPin === null) return;
-      if (!Android.verifyPin(oldPin)) return alert('Неверный PIN');
-      Android.removePin();
-      updatePinState();
-      alert('PIN-код удалён');
-    }
-    return;
-  }
-  const pin = prompt('Создайте PIN-код из 4–8 цифр');
-  if (pin === null) return;
-  if (!/^[0-9]{4,8}$/.test(pin)) return alert('PIN должен содержать 4–8 цифр');
-  const repeat = prompt('Повторите PIN-код');
-  if (repeat === null) return;
-  if (pin !== repeat) return alert('PIN-коды не совпадают');
-  if (Android && Android.setPin(pin)) {
+async function openSecurity() {
+  if (!window.Android) return pulseAlert('Функция доступна только в приложении PULSE');
+  if (Android.isPinEnabled()) {
+    const action = await pulseDialog({
+      title:'PIN-код включён',
+      message:'Выберите действие с PIN-кодом.',
+      confirmText:'Сменить PIN',
+      cancelText:'Удалить PIN'
+    });
+    if (action !== null) return changePin();
+    if (!await pulseConfirm('Удалить установленный PIN-код?')) return;
+    const oldPin = await pulsePrompt('Введите текущий PIN');
+    if (oldPin === null) return;
+    if (!Android.verifyPin(oldPin)) return pulseAlert('Неверный PIN');
+    Android.removePin();
     updatePinState();
-    alert('PIN-код установлен');
-  } else alert('Не удалось установить PIN');
-}
-
-function changePin() {
-  const oldPin = prompt('Введите текущий PIN');
-  if (oldPin === null) return;
-  if (!Android.verifyPin(oldPin)) return alert('Неверный PIN');
-  const pin = prompt('Введите новый PIN (4–8 цифр)');
+    return pulseAlert('PIN-код удалён');
+  }
+  const pin = await pulsePrompt('Создайте PIN-код из 4–8 цифр');
   if (pin === null) return;
-  if (!/^[0-9]{4,8}$/.test(pin)) return alert('Неверный формат PIN');
-  const repeat = prompt('Повторите новый PIN');
+  if (!/^[0-9]{4,8}$/.test(pin)) return pulseAlert('PIN должен содержать 4–8 цифр');
+  const repeat = await pulsePrompt('Повторите PIN-код');
   if (repeat === null) return;
-  if (pin !== repeat) return alert('PIN-коды не совпадают');
+  if (pin !== repeat) return pulseAlert('PIN-коды не совпадают');
   if (Android.setPin(pin)) {
     updatePinState();
-    alert('PIN-код изменён');
-  } else alert('Ошибка сохранения PIN');
+    pulseAlert('PIN-код установлен');
+  } else pulseAlert('Не удалось установить PIN');
+}
+
+async function changePin() {
+  const oldPin = await pulsePrompt('Введите текущий PIN');
+  if (oldPin === null) return;
+  if (!Android.verifyPin(oldPin)) return pulseAlert('Неверный PIN');
+  const pin = await pulsePrompt('Введите новый PIN (4–8 цифр)');
+  if (pin === null) return;
+  if (!/^[0-9]{4,8}$/.test(pin)) return pulseAlert('Неверный формат PIN');
+  const repeat = await pulsePrompt('Повторите новый PIN');
+  if (repeat === null) return;
+  if (pin !== repeat) return pulseAlert('PIN-коды не совпадают');
+  if (Android.setPin(pin)) {
+    updatePinState();
+    pulseAlert('PIN-код изменён');
+  } else pulseAlert('Ошибка сохранения PIN');
 }
 
 function updatePinState() {
   const el = document.getElementById('pinState');
   if (el && window.Android) {
-    el.textContent = Android.isPinEnabled()
-      ? 'PIN-код включён'
-      : 'PIN-код не установлен';
+    el.textContent = Android.isPinEnabled() ? 'PIN-код включён' : 'PIN-код не установлен';
   }
 }
 
-function openBiometric() {
-  if (!window.Android) return alert('Функция доступна только в приложении PULSE');
-  if (!Android.isPinEnabled()) {
-    return alert('Сначала установите PIN-код в разделе «Безопасность»');
-  }
-  if (!Android.canUseBiometric()) {
-    return alert('На устройстве нет доступной настроенной биометрии');
-  }
+async function openBiometric() {
+  if (!window.Android) return pulseAlert('Функция доступна только в приложении PULSE');
+  if (!Android.isPinEnabled()) return pulseAlert('Сначала установите PIN-код в разделе «Безопасность»');
+  if (!Android.canUseBiometric()) return pulseAlert('На устройстве нет доступной настроенной биометрии');
   if (Android.isBiometricEnabled()) {
-    if (confirm('Отключить вход по отпечатку?')) {
+    if (await pulseConfirm('Отключить вход по отпечатку?')) {
       Android.setBiometricEnabled(false);
       updateBiometricState();
-      alert('Вход по отпечатку отключён');
+      pulseAlert('Вход по отпечатку отключён');
     }
     return;
   }
-  alert('Подтвердите личность с помощью отпечатка');
+  await pulseAlert('Подтвердите личность с помощью отпечатка');
   Android.authenticateBiometric();
 }
 
@@ -281,10 +382,8 @@ window.onBiometricResult = function(success) {
   if (success && window.Android) {
     Android.setBiometricEnabled(true);
     updateBiometricState();
-    alert('Вход по отпечатку включён');
-  } else {
-    alert('Проверка отпечатка не пройдена или отменена');
-  }
+    pulseAlert('Вход по отпечатку включён');
+  } else pulseAlert('Проверка отпечатка не пройдена или отменена');
 };
 
 function updateBiometricState() {
@@ -296,19 +395,17 @@ function updateBiometricState() {
 }
 
 function privacyInfo() {
-  alert('Настройки приватности появятся в следующем обновлении');
+  pulseAlert('Настройки приватности появятся в следующем обновлении');
 }
 
-function clearChats() {
-  if (!confirm('Очистить локальную историю чатов?')) return;
+async function clearChats() {
+  if (!await pulseConfirm('Очистить локальную историю чатов?')) return;
   localStorage.removeItem('xm_chats');
-  alert('Локальная история очищена');
+  pulseAlert('Локальная история очищена');
 }
 
-function logout() {
-  if (confirm('Выйти из аккаунта?') && window.Android) {
-    Android.logout();
-  }
+async function logout() {
+  if (await pulseConfirm('Выйти из аккаунта?') && window.Android) Android.logout();
 }
 
 loadSettingsProfile();

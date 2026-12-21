@@ -2,7 +2,7 @@
   const themes = ['turquoise', 'ocean', 'orchid', 'ruby', 'mandarin', 'mint'];
 
   function applyTheme(theme) {
-    const selected = themes.includes(theme) ? theme : 'turquoise';
+    const selected = themes.includes(theme) ? theme : 'ruby';
     document.documentElement.dataset.theme = selected;
     localStorage.setItem('pulse_theme', selected);
 
@@ -15,7 +15,7 @@
 
   window.PULSE_THEMES = {
     list: themes,
-    current: () => localStorage.getItem('pulse_theme') || 'turquoise',
+    current: () => localStorage.getItem('pulse_theme') || 'ruby',
     set: applyTheme
   };
 
